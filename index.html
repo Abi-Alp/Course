@@ -134,6 +134,11 @@ details.bulk .panel { margin-top: 8px; }
 .lesson.done.starred .t { text-decoration: none; }
 .star { flex: none; background: none; border: 0; padding: 2px 6px; font-size: 1.2rem; line-height: 1; color: var(--muted); border-radius: 6px; }
 .star[aria-pressed="true"] { color: var(--star); }
+input[type=password] { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 0; flex: 1 1 220px; }
+.steps { margin: 0; padding-inline-start: 20px; color: var(--muted); font-size: .9rem; }
+.steps a { color: var(--accent); }
+#syncState[data-kind="err"] { color: var(--danger); }
+#syncState[data-kind="ok"] { color: var(--accent); }
 .chip.star-filter { background: transparent; border: 1px solid var(--star); color: var(--star); }
 .chip.star-filter[aria-pressed="true"] { background: var(--star); color: var(--bg); }
 @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
@@ -158,12 +163,34 @@ details.bulk .panel { margin-top: 8px; }
     <button class="btn ghost" type="button" id="btnCopy">کپی اطلاعات</button>
     <button class="btn ghost" type="button" id="btnImport">وارد کردن فایل</button>
     <button class="btn ghost" type="button" id="btnPaste">وارد کردن از متن</button>
+    <button class="btn ghost" type="button" id="btnSync">همگام‌سازی دستگاه‌ها</button>
     <input type="file" id="fileIn" accept=".json,.txt,application/json,text/plain" hidden>
   </section>
   <div class="panel" id="pastePanel" hidden>
     <textarea id="pasteText" rows="7" aria-label="متن برای وارد کردن" placeholder="فایل JSON را اینجا بچسبانید، یا متن ساده:&#10;# نام دوره&#10;مقدمه - 8:15&#10;متغیرها - 22:40"></textarea>
     <button class="btn" type="button" id="btnPasteGo">وارد کن</button>
   </div>
+  <div class="panel" id="syncPanel" hidden>
+    <div class="panel" id="syncOff">
+      <p class="hint">برای هماهنگ شدن گوشی و کامپیوتر، این مراحل را روی هر دو دستگاه انجام دهید. اطلاعات در یک Gist مخفی در حساب GitHub خودتان نگه‌داری می‌شود.</p>
+      <ol class="steps">
+        <li><a href="https://github.com/settings/tokens/new?description=course-tracker&amp;scopes=gist" target="_blank" rel="noopener">این صفحه از GitHub</a> را باز کنید (دسترسی gist از قبل تیک خورده است)، پایین صفحه Generate token را بزنید و توکن را کپی کنید.</li>
+        <li>توکن را در کادر زیر بچسبانید و «اتصال» را بزنید.</li>
+      </ol>
+      <div class="add-course" style="width:100%">
+        <input type="password" id="syncToken" placeholder="توکن GitHub (ghp_…)" autocomplete="off" aria-label="توکن GitHub" style="direction:ltr">
+        <button class="btn" type="button" id="btnSyncConnect">اتصال</button>
+      </div>
+    </div>
+    <div class="panel" id="syncOn" hidden>
+      <p class="hint">همگام‌سازی فعال است. تغییرات چند ثانیه بعد روی دستگاه‌های دیگر هم می‌آید.</p>
+      <div class="toolbar">
+        <button class="btn ghost" type="button" id="btnSyncNow">همگام‌سازی حالا</button>
+        <button class="btn ghost" type="button" id="btnSyncOff">قطع اتصال این دستگاه</button>
+      </div>
+    </div>
+  </div>
+  <p class="hint" id="syncState" aria-live="polite"></p>
   <p class="hint" id="ioMsg" aria-live="polite"></p>
 
   <nav class="tabs" id="tabs" aria-label="دوره‌ها" hidden>
@@ -182,6 +209,9 @@ details.bulk .panel { margin-top: 8px; }
   var store = null;        // {save(course), remove(id)}
   var lastJson = '';
   var errors = {};
+  var tomb = {};           // deleted ids -> deletion time (so deletes sync too)
+  var lastO = 0;
+  function nextO() { lastO = Math.max(Date.now(), lastO + 1); return lastO; }
   var onlyStar = {};       // per-course filter: show only starred lessons (not saved)
 
   var $ = function (id) { return document.getElementById(id); };
@@ -321,7 +351,7 @@ details.bulk .panel { margin-top: 8px; }
       var li = document.createElement('li'); li.className = 'lesson' + (l.done ? ' done' : '') + (l.star ? ' starred' : '');
       var label = document.createElement('label');
       var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!l.done;
-      cb.onchange = function () { l.done = cb.checked; commit(c); };
+      cb.onchange = function () { l.done = cb.checked; l.u = Date.now(); commit(c); };
       var t = document.createElement('span'); t.className = 't'; t.textContent = l.title;
       label.appendChild(cb); label.appendChild(t);
       var w = document.createElement('span'); w.className = 'weight num';
@@ -336,7 +366,7 @@ details.bulk .panel { margin-top: 8px; }
         var save = function () {
           if (fin) return; fin = true;
           var v = parseDur(inp.value);
-          if (v && v !== l.sec) { l.sec = v; commit(c); } else render();
+          if (v && v !== l.sec) { l.sec = v; l.u = Date.now(); commit(c); } else render();
         };
         inp.onblur = save;
         inp.onkeydown = function (e) {
@@ -347,13 +377,13 @@ details.bulk .panel { margin-top: 8px; }
       };
       var x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.textContent = '×';
       x.setAttribute('aria-label', 'حذف قسمت ' + l.title);
-      x.onclick = function () { c.lessons = c.lessons.filter(function (q) { return q !== l; }); commit(c); };
+      x.onclick = function () { tomb[l.id] = Date.now(); c.lessons = c.lessons.filter(function (q) { return q !== l; }); commit(c); };
       var st = document.createElement('button'); st.type = 'button'; st.className = 'star';
       st.textContent = l.star ? '★' : '☆';
       st.setAttribute('aria-pressed', l.star ? 'true' : 'false');
       st.title = 'مهم است؛ بعداً به این قسمت برمی‌گردم';
       st.setAttribute('aria-label', 'علامت مهم برای قسمت ' + l.title);
-      st.onclick = function () { l.star = !l.star; commit(c); };
+      st.onclick = function () { l.star = !l.star; l.u = Date.now(); commit(c); };
       li.appendChild(label); li.appendChild(st); li.appendChild(w); li.appendChild(d); li.appendChild(x);
       ul.appendChild(li);
     });
@@ -386,7 +416,7 @@ details.bulk .panel { margin-top: 8px; }
     bb.onclick = function () {
       var r = parseBulk(ta.value);
       if (!r.items.length) { bm.textContent = 'هیچ خطی با مدت معتبر پیدا نشد. هر خط باید عنوان و مدتی مثل ۱۲:۳۰ داشته باشد.'; return; }
-      r.items.forEach(function (it) { c.lessons.push({ id: uid(), title: it.title, sec: it.sec, done: it.done, star: !!it.star }); });
+      r.items.forEach(function (it) { c.lessons.push({ id: uid(), title: it.title, sec: it.sec, done: it.done, star: !!it.star, u: Date.now(), o: nextO() }); });
       setMsg(fa(r.items.length) + ' قسمت به «' + c.name + '» اضافه شد.' + (r.skipped.length ? ' ' + fa(r.skipped.length) + ' خط بدون مدت نادیده گرفته شد: ' + r.skipped.slice(0, 3).join('، ') : ''));
       commit(c);
     };
@@ -398,7 +428,7 @@ details.bulk .panel { margin-top: 8px; }
       if (!title) { err.textContent = 'عنوان قسمت را بنویسید.'; ti.focus(); return; }
       if (!sec) { err.textContent = 'مدت را مثل ۱۲:۳۰ (دقیقه:ثانیه)، ۱:۰۵:۲۰ (ساعت:دقیقه:ثانیه) یا فقط تعداد دقیقه بنویسید.'; tm.focus(); return; }
       errors[c.id] = '';
-      c.lessons.push({ id: uid(), title: title, sec: sec, done: false });
+      c.lessons.push({ id: uid(), title: title, sec: sec, done: false, star: false, u: Date.now(), o: nextO() });
       commit(c);
       var again = $('title-' + c.id); if (again) again.focus();
     };
@@ -410,6 +440,7 @@ details.bulk .panel { margin-top: 8px; }
     del.onclick = function () {
       if (!armed) { armed = true; del.textContent = 'برای حذف دوباره بزنید'; setTimeout(function () { armed = false; del.textContent = 'حذف دوره'; }, 3000); return; }
       courses = courses.filter(function (q) { return q !== c; });
+      tomb[c.id] = Date.now();
       if (store) store.remove(c.id);
       lastJson = JSON.stringify(courses); render();
     };
@@ -538,13 +569,13 @@ details.bulk .panel { margin-top: 8px; }
     r.courses.forEach(function (ic, i) {
       var ex = courses.filter(function (c) { return c.name.trim().toLowerCase() === ic.name.toLowerCase(); })[0];
       if (!ex) {
-        ex = { id: uid(), name: ic.name, order: Date.now() + i, lessons: [] };
+        ex = { id: uid(), name: ic.name, order: Date.now() + i, u: Date.now(), lessons: [] };
         courses.push(ex); added++;
       } else updated++;
       ic.lessons.forEach(function (il) {
         var m = ex.lessons.filter(function (l) { return l.title === il.title; })[0];
-        if (m) { m.sec = il.sec; if (il.done) m.done = true; if (il.star) m.star = true; }
-        else { ex.lessons.push({ id: uid(), title: il.title, sec: il.sec, done: il.done, star: !!il.star }); lessonsNew++; }
+        if (m) { var chg = m.sec !== il.sec || (il.done && !m.done) || (il.star && !m.star); m.sec = il.sec; if (il.done) m.done = true; if (il.star) m.star = true; if (chg) m.u = Date.now(); }
+        else { ex.lessons.push({ id: uid(), title: il.title, sec: il.sec, done: il.done, star: !!il.star, u: il.done || il.star ? Date.now() : 0, o: nextO() }); lessonsNew++; }
       });
       changed.push(ex);
     });
@@ -585,7 +616,7 @@ details.bulk .panel { margin-top: 8px; }
   }
 
   function addCourse(name) {
-    var c = { id: uid(), name: name, lessons: [], order: Date.now() };
+    var c = { id: uid(), name: name, lessons: [], order: Date.now(), u: Date.now() };
     courses.push(c); curIdx = courses.length - 1; commit(c);
     return c;
   }
@@ -593,7 +624,7 @@ details.bulk .panel { margin-top: 8px; }
     var c = addCourse('نمونه: مقدمه‌ای بر پایتون');
     [['نصب و آماده‌سازی', '8:15'], ['متغیرها و انواع داده', '22:40'], ['شرط‌ها و حلقه‌ها', '35:10'],
      ['توابع', '41:05'], ['پروژه پایانی', '1:12:30']].forEach(function (r) {
-      c.lessons.push({ id: uid(), title: r[0], sec: parseDur(r[1]), done: false });
+      c.lessons.push({ id: uid(), title: r[0], sec: parseDur(r[1]), done: false, star: false, u: Date.now(), o: nextO() });
     });
     c.lessons[0].done = true;
     commit(c);
@@ -614,14 +645,246 @@ details.bulk .panel { margin-top: 8px; }
       lessons: ls.map(function (l) { return { id: String(l.id), title: String(l.title), sec: Number(l.sec) || 0, done: !!l.done, star: !!l.star }; }) };
   }
 
+  var KEY = 'course-tracker-v1', TKEY = 'course-tracker-tomb';
+  function normalize() {
+    courses.forEach(function (c) {
+      c.u = c.u || 0; c.order = c.order || 0;
+      c.lessons.forEach(function (l, i) { l.u = l.u || 0; if (typeof l.o !== 'number') l.o = i; l.star = !!l.star; l.done = !!l.done; });
+    });
+  }
+  function persistLocal() {
+    try { localStorage.setItem(KEY, JSON.stringify(courses)); localStorage.setItem(TKEY, JSON.stringify(tomb)); } catch (e) {}
+  }
   function useLocal() {
-    var KEY = 'course-tracker-v1';
     try { courses = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { courses = []; }
-    var persist = function () { try { localStorage.setItem(KEY, JSON.stringify(courses)); } catch (e) {} };
+    try { tomb = JSON.parse(localStorage.getItem(TKEY) || '{}') || {}; } catch (e) { tomb = {}; }
+    if (!Array.isArray(courses)) courses = [];
+    normalize();
+    var persist = function () { persistLocal(); syncSoon(); };
     store = { save: persist, remove: persist };
     $('storeNote').textContent = 'داده‌ها روی همین دستگاه ذخیره می‌شوند. برای پشتیبان‌گیری از «دریافت اطلاعات (فایل)» استفاده کنید.';
     lastJson = JSON.stringify(courses); render();
+    initSync();
   }
+
+  // ---------- cross-device sync through a secret GitHub Gist ----------
+  var GFILE = 'course-tracker-sync.json';
+  var GH = window.__GH_BASE__ || 'https://api.github.com';
+  var POLL_MS = window.__SYNC_MS__ || 20000;
+  var sync = { token: '', gist: '', etag: '', remote: null, busy: false, again: false, dirty: false, deferred: false, stop: false, t: 0 };
+  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  function setSyncState(kind, text) { var el = $('syncState'); el.textContent = text; el.setAttribute('data-kind', kind); }
+  function clockText() { var d = new Date(); return fa(d.getHours()) + ':' + fa(('0' + d.getMinutes()).slice(-2)); }
+
+  function cmpO(a, b) { return (a.o - b.o) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); }
+  function cmpC(a, b) { return (a.order - b.order) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); }
+  function pickL(l) { return { id: l.id, title: l.title, sec: l.sec, done: !!l.done, star: !!l.star, u: l.u || 0, o: l.o || 0 }; }
+  function pickC(c) { return { id: c.id, name: c.name, order: c.order || 0, u: c.u || 0, lessons: c.lessons.map(pickL).sort(cmpO) }; }
+  function stateOf(cs, tb) {
+    var t = {}; Object.keys(tb).sort().forEach(function (k) { t[k] = tb[k]; });
+    return { courses: cs.map(pickC).sort(cmpC), tomb: t };
+  }
+  function cleanState(d) {
+    var cs = (d && Array.isArray(d.courses) ? d.courses : []).map(function (c) {
+      return { id: String(c.id), name: String(c.name || ''), order: Number(c.order) || 0, u: Number(c.u) || 0,
+        lessons: (Array.isArray(c.lessons) ? c.lessons : []).map(function (l) {
+          return { id: String(l.id), title: String(l.title || ''), sec: Number(l.sec) || 0, done: !!l.done, star: !!l.star, u: Number(l.u) || 0, o: Number(l.o) || 0 };
+        }) };
+    }).filter(function (c) { return c.id && c.name; });
+    var raw = d && d.tomb && typeof d.tomb === 'object' ? d.tomb : {}, t = {};
+    Object.keys(raw).forEach(function (k) { t[k] = Number(raw[k]) || 0; });
+    return stateOf(cs, t);
+  }
+  // the newer edit of a lesson wins; an exact tie (old data) keeps "done"/"star" if either side has them
+  function newer(a, b) {
+    if (a.u !== b.u) return pickL(a.u > b.u ? a : b);
+    var r = pickL(a);
+    r.done = a.done || b.done; r.star = a.star || b.star; r.sec = Math.max(a.sec, b.sec);
+    r.title = a.title < b.title ? a.title : b.title; r.o = Math.min(a.o, b.o);
+    return r;
+  }
+  function mergeStates(A, B) {
+    var tb = {};
+    [A.tomb, B.tomb].forEach(function (t) { Object.keys(t).forEach(function (k) { tb[k] = Math.max(tb[k] || 0, t[k]); }); });
+    var dead = function (id, u) { return tb[id] != null && tb[id] >= u; };
+    var groups = {}, keys = [];
+    var tag = function (st, side) {
+      st.courses.forEach(function (c) {
+        if (dead(c.id, c.u)) return;
+        var k = c.name.trim().toLowerCase();
+        if (!groups[k]) { groups[k] = []; keys.push(k); }
+        groups[k].push({ c: c, side: side });
+      });
+    };
+    tag(A, 'a'); tag(B, 'b');
+    var out = [];
+    keys.forEach(function (k) {
+      var g = groups[k];
+      var ids = g.map(function (x) { return x.c.id; }).filter(function (v, i, arr) { return arr.indexOf(v) === i; }).sort();
+      var main = g.filter(function (x) { return x.c.id === ids[0]; })[0].c;
+      ids.slice(1).forEach(function (id) { tb[id] = Math.max(tb[id] || 0, Date.now()); });
+      var byId = {}, sides = { a: {}, b: {} };
+      g.forEach(function (x) {
+        x.c.lessons.forEach(function (l) {
+          if (dead(l.id, l.u)) return;
+          sides[x.side][l.id] = true;
+          byId[l.id] = byId[l.id] ? newer(byId[l.id], l) : pickL(l);
+        });
+      });
+      var onlyA = [], onlyB = [];
+      Object.keys(byId).forEach(function (id) {
+        if (sides.a[id] && !sides.b[id]) onlyA.push(byId[id]);
+        else if (sides.b[id] && !sides.a[id]) onlyB.push(byId[id]);
+      });
+      onlyA.sort(cmpO); onlyB.sort(cmpO);
+      onlyA.forEach(function (la) {   // same title added on both devices before they met: keep one
+        for (var i = 0; i < onlyB.length; i++) {
+          if (onlyB[i].title !== la.title) continue;
+          var lb = onlyB.splice(i, 1)[0];
+          var keep = la.id < lb.id ? la.id : lb.id, drop = la.id < lb.id ? lb.id : la.id;
+          var m = newer(la, lb); m.id = keep; m.o = Math.min(la.o, lb.o); m.done = la.done || lb.done; m.star = la.star || lb.star;
+          delete byId[drop]; byId[keep] = m;
+          tb[drop] = Math.max(tb[drop] || 0, Date.now());
+          break;
+        }
+      });
+      out.push({
+        id: ids[0], name: main.name,
+        order: Math.min.apply(null, g.map(function (x) { return x.c.order; })),
+        u: Math.max.apply(null, g.map(function (x) { return x.c.u; })),
+        lessons: Object.keys(byId).map(function (id) { return byId[id]; }).sort(cmpO)
+      });
+    });
+    return stateOf(out, tb);
+  }
+  var snapshotState = function () { return stateOf(courses, tomb); };
+  function applyState(st) {
+    courses = st.courses; tomb = st.tomb; normalize(); persistLocal();
+    lastJson = JSON.stringify(courses); render();
+  }
+  function typingNow() {
+    var a = document.activeElement;
+    return !!(a && ((a.tagName === 'INPUT' && (a.type === 'text' || a.type === 'password')) || a.tagName === 'TEXTAREA') && a.value);
+  }
+
+  function gh(path, opt) {
+    opt = opt || {};
+    var headers = { 'Authorization': 'Bearer ' + sync.token, 'Accept': 'application/vnd.github+json' };
+    if (opt.body) headers['Content-Type'] = 'application/json';
+    if (opt.etag) headers['If-None-Match'] = opt.etag;
+    return fetch(GH + path, { method: opt.method || 'GET', headers: headers, cache: 'no-store', body: opt.body ? JSON.stringify(opt.body) : undefined });
+  }
+  function payload(st) { return JSON.stringify({ v: 2, updatedAt: Date.now(), courses: st.courses, tomb: st.tomb }); }
+  function filesOf(st) { var f = {}; f[GFILE] = { content: payload(st) }; return f; }
+  function fail(code, status) { var e = new Error(code); e.code = code; e.status = status; throw e; }
+
+  async function findGist() {
+    for (var page = 1; page <= 5; page++) {
+      var r = await gh('/gists?per_page=100&page=' + page);
+      if (r.status === 401) fail('auth');
+      if (!r.ok) fail('http', r.status);
+      var list = await r.json();
+      for (var i = 0; i < list.length; i++) if (list[i].files && list[i].files[GFILE]) return list[i].id;
+      if (list.length < 100) break;
+    }
+    return '';
+  }
+  async function readRemote() {
+    var r = await gh('/gists/' + sync.gist, { etag: sync.remote ? sync.etag : '' });
+    if (r.status === 304 && sync.remote) return sync.remote;
+    if (r.status === 401) fail('auth');
+    if (r.status === 404) fail('gone');
+    if (!r.ok) fail('http', r.status);
+    var etag = r.headers.get('ETag') || '';
+    var j = await r.json(), f = j.files && j.files[GFILE], text = f ? f.content : '';
+    if (f && f.truncated && f.raw_url) { var rr = await fetch(f.raw_url); text = await rr.text(); }
+    var data = {}; try { data = JSON.parse(text || '{}'); } catch (e) {}
+    sync.etag = etag; sync.remote = cleanState(data);
+    return sync.remote;
+  }
+  async function writeRemote(st) {
+    var r;
+    if (sync.gist) r = await gh('/gists/' + sync.gist, { method: 'PATCH', body: { files: filesOf(st) } });
+    else r = await gh('/gists', { method: 'POST', body: { description: 'Course tracker sync data (do not edit)', public: false, files: filesOf(st) } });
+    if (r.status === 401) fail('auth');
+    if (r.status === 404 && !sync.gist) fail('scope');
+    if (r.status === 404) fail('gone');
+    if (!r.ok) fail('http', r.status);
+    if (!sync.gist) { var j = await r.json(); sync.gist = j.id; lsSet('ct-sync-gist', sync.gist); }
+    sync.etag = r.headers.get('ETag') || ''; sync.remote = st;
+  }
+  function errText(e) {
+    if (e && e.code === 'auth') return 'توکن نامعتبر یا منقضی است. توکن جدید بسازید.';
+    if (e && e.code === 'scope') return 'توکن دسترسی «gist» ندارد. هنگام ساخت توکن گزینه‌ی gist را تیک بزنید.';
+    if (e && e.code === 'http') return 'خطای GitHub (' + fa(e.status) + '). کمی بعد دوباره تلاش می‌شود.';
+    return 'اتصال به GitHub برقرار نشد. وقتی آنلاین شوید دوباره تلاش می‌شود.';
+  }
+
+  async function syncNow() {
+    if (!sync.token || sync.stop) return;
+    if (sync.busy) { sync.again = true; return; }
+    sync.busy = true; sync.dirty = false; sync.lastError = null;
+    setSyncState('busy', 'در حال همگام‌سازی…');
+    try {
+      if (!sync.gist) { sync.gist = await findGist(); lsSet('ct-sync-gist', sync.gist); }
+      var remote = sync.gist ? await readRemote() : cleanState({});
+      var local = snapshotState();                 // read right after the network wait, so nothing typed meanwhile is lost
+      var merged = mergeStates(local, remote);
+      var mc = JSON.stringify(merged);
+      if (mc !== JSON.stringify(local)) { if (typingNow()) sync.deferred = true; else applyState(merged); }
+      if (!sync.gist || mc !== JSON.stringify(remote)) await writeRemote(merged);
+      setSyncState('ok', 'همگام ✓ ' + clockText());
+    } catch (e) {
+      if (e && e.code === 'gone') { sync.gist = ''; sync.remote = null; lsSet('ct-sync-gist', ''); sync.dirty = true; }
+      if (e && e.code === 'auth') { sync.stop = true; }
+      else sync.dirty = true;
+      setSyncState('err', errText(e));
+      sync.lastError = e;
+    }
+    sync.busy = false;
+    if (sync.stop) return;
+    if (sync.again) { sync.again = false; syncNow(); }
+    else if (sync.dirty) { clearTimeout(sync.t); sync.t = setTimeout(syncNow, 8000); }
+  }
+  function syncSoon() {
+    if (!sync.token || sync.stop) return;
+    sync.dirty = true;
+    clearTimeout(sync.t); sync.t = setTimeout(syncNow, 1200);
+  }
+  function renderSyncPanel() {
+    var on = !!sync.token;
+    $('syncOff').hidden = on; $('syncOn').hidden = !on;
+    if (!on) setSyncState('off', '');
+  }
+  function initSync() {
+    sync.token = lsGet('ct-sync-token'); sync.gist = lsGet('ct-sync-gist');
+    renderSyncPanel();
+    if (sync.token) syncNow();
+    setInterval(function () { if (document.visibilityState === 'visible' && navigator.onLine !== false) syncNow(); }, POLL_MS);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') syncNow(); });
+    window.addEventListener('online', function () { syncNow(); });
+    document.addEventListener('focusout', function () { if (sync.deferred) { sync.deferred = false; setTimeout(syncNow, 400); } });
+  }
+  $('btnSync').onclick = function () { var p = $('syncPanel'); p.hidden = !p.hidden; if (!p.hidden && !sync.token) $('syncToken').focus(); };
+  $('btnSyncConnect').onclick = async function () {
+    var t = $('syncToken').value.trim();
+    if (!t) { $('syncToken').focus(); return; }
+    sync.token = t; sync.stop = false; sync.gist = ''; sync.remote = null;
+    lsSet('ct-sync-token', t); lsSet('ct-sync-gist', '');
+    renderSyncPanel();
+    await syncNow();
+    if (sync.lastError && (sync.lastError.code === 'auth' || sync.lastError.code === 'scope')) {
+      sync.token = ''; lsSet('ct-sync-token', ''); renderSyncPanel();
+      setSyncState('err', errText(sync.lastError));
+    } else { $('syncToken').value = ''; }
+  };
+  $('btnSyncNow').onclick = function () { sync.stop = false; syncNow(); };
+  $('btnSyncOff').onclick = function () {
+    sync.token = ''; sync.gist = ''; sync.remote = null; sync.etag = '';
+    lsSet('ct-sync-token', ''); lsSet('ct-sync-gist', '');
+    renderSyncPanel(); setMsg('این دستگاه از همگام‌سازی جدا شد. اطلاعات روی دستگاه و در Gist می‌ماند.');
+  };
 
   render();
 
@@ -642,7 +905,13 @@ details.bulk .panel { margin-top: 8px; }
   };
   useLocal();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  if ('serviceWorker' in navigator) {
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (hadController && !window.__reloaded) { window.__reloaded = true; location.reload(); }
+    });
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
 })();
 </script>
 </body>
