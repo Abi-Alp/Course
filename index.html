@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ردیاب دوره‌های آموزشی</title>
+<meta name="description" content="ثبت دوره‌های آموزشی ویدیویی و محاسبه درصد پیشرفت بر اساس مدت‌زمان هر قسمت">
+<meta name="theme-color" content="#0f7b6c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap">
+<style>
+html { color-scheme: light; }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+
+/* Layout: single centered column, overall summary on top, one card per course with a weighted progress bar and a lesson checklist */
+:root {
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --fg: #1b2530;
+  --muted: #647282;
+  --line: #dde3e9;
+  --accent: #0f7b6c;
+  --accent-soft: #dff2ee;
+  --danger: #b4372f;
+  --star: #b7791f;
+  --star-soft: #fbf1dc;
+  --font: "Vazirmatn", Tahoma, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12181e; --surface: #1b232b; --fg: #e8edf2; --muted: #93a1b0;
+    --line: #2d3945; --accent: #3fc2ac; --accent-soft: #1c3a38; --danger: #ee8a82;
+    --star: #f0b429; --star-soft: #3a3118;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12181e; --surface: #1b232b; --fg: #e8edf2; --muted: #93a1b0;
+  --line: #2d3945; --accent: #3fc2ac; --accent-soft: #1c3a38; --danger: #ee8a82;
+  --star: #f0b429; --star-soft: #3a3118;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font);
+  font-size: 15px; line-height: 1.7; direction: rtl;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px;
+}
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-size: 1.6rem; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.summary { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.summary-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.big { font-size: 2.4rem; font-weight: 700; color: var(--accent); line-height: 1.1; }
+.stats { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: .9rem; }
+.stats b { color: var(--fg); font-weight: 500; }
+
+.bar { height: 10px; background: var(--accent-soft); border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .25s; }
+
+.add-course { display: flex; gap: 8px; flex-wrap: wrap; }
+.add-course input { flex: 1 1 220px; min-width: 0; }
+input[type=text] { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-width: 0; }
+input[type=text]::placeholder { color: var(--muted); }
+.btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 8px 16px; font-weight: 500; }
+:root[data-theme="dark"] .btn:not(.ghost) { color: #0c1a18; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn:not(.ghost) { color: #0c1a18; } }
+.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+
+.course { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.course-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.course-head h2 { font-size: 1.1rem; margin: 0; overflow-wrap: anywhere; }
+.pct { font-weight: 700; color: var(--accent); font-size: 1.3rem; white-space: nowrap; }
+.meta { color: var(--muted); font-size: .85rem; display: flex; gap: 14px; flex-wrap: wrap; }
+.lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lesson { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.lesson label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.lesson input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.lesson .t { overflow-wrap: anywhere; }
+.lesson.done .t { color: var(--muted); text-decoration: line-through; }
+.dur { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+.weight { color: var(--muted); font-size: .75rem; width: 3.2em; text-align: left; }
+.x { background: none; border: 0; color: var(--muted); padding: 2px 8px; border-radius: 6px; font-size: 1.1rem; line-height: 1; }
+.x:hover { color: var(--danger); }
+.add-lesson { display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
+.add-lesson .title { flex: 1 1 180px; }
+.add-lesson .time { flex: 0 0 120px; direction: ltr; text-align: center; }
+.foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.link-danger { background: none; border: 0; color: var(--muted); font-size: .85rem; padding: 0; }
+.link-danger:hover { color: var(--danger); }
+.empty { text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 14px; padding: 32px 16px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.hint { color: var(--muted); font-size: .8rem; margin: 0; }
+.err { color: var(--danger); font-size: .85rem; min-height: 1.2em; margin: 0; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; flex-basis: 100%; align-items: center; }
+.chips span { color: var(--muted); font-size: .8rem; }
+.chip { background: var(--accent-soft); color: var(--accent); border: 0; border-radius: 99px; padding: 2px 12px; font-size: .85rem; }
+.chip.clear { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+.toolbar .btn { padding: 6px 12px; font-size: .9rem; }
+.panel { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+textarea { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: inherit; color: inherit; min-width: 0; resize: vertical; }
+details.bulk { border-top: 1px solid var(--line); padding-top: 10px; }
+details.bulk summary { cursor: pointer; color: var(--accent); font-size: .9rem; }
+details.bulk .panel { margin-top: 8px; }
+.dur-btn { background: none; border: 0; padding: 0 4px; border-bottom: 1px dashed var(--line); border-radius: 0; }
+.dur-edit { width: 84px; direction: ltr; text-align: center; background: var(--surface); border: 1px solid var(--accent); border-radius: 6px; padding: 2px 6px; }
+.carousel { display: flex; gap: 16px; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.carousel::-webkit-scrollbar { display: none; }
+.carousel > .course, .carousel > .empty { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.carousel > .empty { align-self: stretch; }
+.lessons { max-height: 60vh; overflow-y: auto; }
+.tabs { display: flex; gap: 8px; align-items: center; }
+.strip { display: flex; gap: 8px; overflow-x: auto; flex: 1; min-width: 0; padding-block: 2px; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.tab { flex: none; max-width: 200px; display: flex; gap: 8px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 4px 14px; color: var(--muted); }
+.tab .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tab .p { font-size: .8rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.tab[aria-current="true"] { border-color: var(--accent); color: var(--fg); background: var(--accent-soft); }
+.arrow { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); color: var(--fg); font-size: 1.1rem; line-height: 1; }
+.arrow:disabled { opacity: .35; cursor: default; }
+.lesson { padding: 8px 6px; border-radius: 8px; }
+.lesson.starred { background: var(--star-soft); }
+.lesson.done.starred .t { text-decoration: none; }
+.star { flex: none; background: none; border: 0; padding: 2px 6px; font-size: 1.2rem; line-height: 1; color: var(--muted); border-radius: 6px; }
+.star[aria-pressed="true"] { color: var(--star); }
+.chip.star-filter { background: transparent; border: 1px solid var(--star); color: var(--star); }
+.chip.star-filter[aria-pressed="true"] { background: var(--star); color: var(--bg); }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ردیاب دوره‌های آموزشی</h1>
+    <p class="sub">هر قسمت را با مدت‌زمانش ثبت کنید. قسمت بلندتر سهم بیشتری در درصد پیشرفت دارد.</p>
+  </header>
+
+  <section class="summary" id="summary" aria-live="polite"></section>
+
+  <form class="add-course" id="addCourse">
+    <input type="text" id="courseName" placeholder="نام دوره جدید، مثلاً «پایتون از صفر»" autocomplete="off" aria-label="نام دوره جدید">
+    <button class="btn" type="submit">افزودن دوره</button>
+  </form>
+
+  <section class="toolbar" aria-label="دریافت و وارد کردن اطلاعات">
+    <button class="btn ghost" type="button" id="btnExport">دریافت اطلاعات (فایل)</button>
+    <button class="btn ghost" type="button" id="btnCopy">کپی اطلاعات</button>
+    <button class="btn ghost" type="button" id="btnImport">وارد کردن فایل</button>
+    <button class="btn ghost" type="button" id="btnPaste">وارد کردن از متن</button>
+    <input type="file" id="fileIn" accept=".json,.txt,application/json,text/plain" hidden>
+  </section>
+  <div class="panel" id="pastePanel" hidden>
+    <textarea id="pasteText" rows="7" aria-label="متن برای وارد کردن" placeholder="فایل JSON را اینجا بچسبانید، یا متن ساده:&#10;# نام دوره&#10;مقدمه - 8:15&#10;متغیرها - 22:40"></textarea>
+    <button class="btn" type="button" id="btnPasteGo">وارد کن</button>
+  </div>
+  <p class="hint" id="ioMsg" aria-live="polite"></p>
+
+  <nav class="tabs" id="tabs" aria-label="دوره‌ها" hidden>
+    <button class="arrow" id="prevC" type="button" aria-label="دوره قبلی">→</button>
+    <div class="strip" id="tabStrip"></div>
+    <button class="arrow" id="nextC" type="button" aria-label="دوره بعدی">←</button>
+  </nav>
+  <main id="courses" class="carousel"></main>
+  <p class="hint" id="storeNote"></p>
+</div>
+
+<script>
+
+(function () {
+  var courses = [];        // [{id, name, lessons:[{id,title,sec,done}]}]
+  var store = null;        // {save(course), remove(id)}
+  var lastJson = '';
+  var errors = {};
+  var onlyStar = {};       // per-course filter: show only starred lessons (not saved)
+
+  var $ = function (id) { return document.getElementById(id); };
+  var fa = function (n) { return Number(n).toLocaleString('fa-IR'); };
+  var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
+
+  function fmtDur(sec) {
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    var parts = [];
+    if (h) parts.push(fa(h) + ' ساعت');
+    if (m) parts.push(fa(m) + ' دقیقه');
+    if (!h && !m) parts.push(fa(s) + ' ثانیه');
+    else if (s && !h) parts.push(fa(s) + ' ثانیه');
+    return parts.join(' و ');
+  }
+  function fmtLatin(sec) {
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    var p = function (x) { return (x < 10 ? '0' : '') + x; };
+    return h ? h + ':' + p(m) + ':' + p(s) : m + ':' + p(s);
+  }
+  function fmtClock(sec) {
+    return fmtLatin(sec).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; });
+  }
+  function normDigits(t) {
+    return String(t).replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 1776; })
+      .replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; })
+      .replace(/[٫：]/g, ':');
+  }
+  // One lesson per line: "title - 12:30", "12:30 title", "title | 1:05:20", "title 45 دقیقه". Optional "[x]" / "✓" prefix marks it watched.
+  function parseBulk(text) {
+    var items = [], skipped = [];
+    String(text).split(/\r?\n/).forEach(function (line) {
+      var raw = line.trim(); if (!raw) return;
+      var done = false, star = false;
+      var sm0 = raw.match(/^(★|⭐)\s*/);
+      if (sm0) { star = true; raw = raw.slice(sm0[0].length); }
+      var pm = raw.match(/^(\[x\]|✓|✔)\s*/i);
+      if (pm) { done = true; raw = raw.slice(pm[0].length); }
+      var n = normDigits(raw), sec = null, title = '';
+      var m = n.match(/(\d+(?::\d{1,2}){1,2})/);
+      if (m) { sec = parseDur(m[1]); title = raw.slice(0, m.index) + ' ' + raw.slice(m.index + m[0].length); }
+      else {
+        var m2 = n.match(/(\d+)\s*(?:دقیقه|min|m)\s*$/i);
+        if (m2) { sec = parseDur(m2[1]); title = raw.slice(0, m2.index); }
+      }
+      title = title.replace(/^[\s|\-–—،,;:()\[\]]+|[\s|\-–—،,;:()\[\]]+$/g, '').replace(/\s{2,}/g, ' ');
+      if (sec && title) items.push({ title: title, sec: sec, done: done, star: star }); else skipped.push(line.trim());
+    });
+    return { items: items, skipped: skipped };
+  }
+  // Accepts persian/arabic digits. "45" = minutes, "12:30" = mm:ss, "1:05:20" = h:mm:ss
+  function parseDur(txt) {
+    var t = String(txt).trim()
+      .replace(/[۰-۹]/g, function (d) { return d.charCodeAt(0) - 1776; })
+      .replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; })
+      .replace(/[:٫]/g, ':');
+    if (!/^\d+(:\d{1,2}){0,2}$/.test(t)) return null;
+    var p = t.split(':').map(Number), sec;
+    if (p.length === 1) sec = p[0] * 60;
+    else if (p.length === 2) sec = p[0] * 60 + p[1];
+    else sec = p[0] * 3600 + p[1] * 60 + p[2];
+    return sec > 0 ? sec : null;
+  }
+  function calc(c) {
+    var total = 0, done = 0;
+    c.lessons.forEach(function (l) { total += l.sec; if (l.done) done += l.sec; });
+    return { total: total, done: done, pct: total ? (done / total) * 100 : 0 };
+  }
+  function pctText(p) { return fa(Math.round(p)) + '٪'; }
+
+  function render() {
+    var all = courses.reduce(function (a, c) {
+      var s = calc(c); a.total += s.total; a.done += s.done;
+      a.lc += c.lessons.length; a.ld += c.lessons.filter(function (l) { return l.done; }).length;
+      return a;
+    }, { total: 0, done: 0, lc: 0, ld: 0 });
+    var allPct = all.total ? (all.done / all.total) * 100 : 0;
+
+    $('summary').innerHTML =
+      '<div class="summary-top"><div><div class="sub">پیشرفت کل</div><div class="big num">' + pctText(allPct) + '</div></div>' +
+      '<div class="stats"><span>دوره‌ها: <b class="num">' + fa(courses.length) + '</b></span>' +
+      '<span>قسمت‌ها: <b class="num">' + fa(all.ld) + '</b> از <b class="num">' + fa(all.lc) + '</b></span>' +
+      '<span>باقی‌مانده: <b>' + (all.total ? fmtDur(all.total - all.done) : '—') + '</b></span></div></div>' +
+      '<div class="bar" role="progressbar" aria-valuenow="' + Math.round(allPct) + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + allPct.toFixed(1) + '%"></i></div>';
+
+    var host = $('courses');
+    host.innerHTML = '';
+    if (!courses.length) {
+      var e = document.createElement('div');
+      e.className = 'empty';
+      e.innerHTML = '<div>هنوز دوره‌ای ثبت نشده. نام دوره را بالا بنویسید و قسمت‌هایش را با مدت‌زمان اضافه کنید.</div>';
+      var b = document.createElement('button');
+      b.className = 'btn ghost'; b.type = 'button'; b.textContent = 'افزودن دوره نمونه';
+      b.onclick = addSample;
+      e.appendChild(b); host.appendChild(e);
+      renderTabs();
+      return;
+    }
+    courses.forEach(function (c) { host.appendChild(courseEl(c)); });
+    renderTabs();
+    goTo(curIdx, false);
+  }
+
+  function courseEl(c) {
+    var s = calc(c);
+    var el = document.createElement('article');
+    el.className = 'course';
+    var head = document.createElement('div');
+    head.className = 'course-head';
+    var h = document.createElement('h2'); h.textContent = c.name;
+    var pct = document.createElement('div'); pct.className = 'pct num'; pct.textContent = pctText(s.pct);
+    head.appendChild(h); head.appendChild(pct);
+
+    var bar = document.createElement('div'); bar.className = 'bar';
+    bar.setAttribute('role', 'progressbar');
+    bar.setAttribute('aria-valuenow', Math.round(s.pct)); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', 100);
+    bar.innerHTML = '<i style="width:' + s.pct.toFixed(1) + '%"></i>';
+
+    var meta = document.createElement('div'); meta.className = 'meta';
+    var nd = c.lessons.filter(function (l) { return l.done; }).length;
+    meta.innerHTML = '<span class="num">' + fa(nd) + ' از ' + fa(c.lessons.length) + ' قسمت</span>' +
+      '<span>مجموع: ' + (s.total ? fmtDur(s.total) : '—') + '</span>' +
+      '<span>باقی‌مانده: ' + (s.total ? fmtDur(s.total - s.done) : '—') + '</span>';
+
+    var ns = c.lessons.filter(function (l) { return l.star; }).length;
+    if (ns || onlyStar[c.id]) {
+      var fb = document.createElement('button'); fb.type = 'button'; fb.className = 'chip star-filter';
+      fb.setAttribute('aria-pressed', onlyStar[c.id] ? 'true' : 'false');
+      fb.textContent = '★ مهم‌ها (' + fa(ns) + ')';
+      fb.title = 'نمایش فقط قسمت‌های علامت‌دار';
+      fb.onclick = function () { onlyStar[c.id] = !onlyStar[c.id]; render(); };
+      meta.appendChild(fb);
+    }
+
+    var ul = document.createElement('ul'); ul.className = 'lessons';
+    (onlyStar[c.id] ? c.lessons.filter(function (l) { return l.star; }) : c.lessons).forEach(function (l) {
+      var li = document.createElement('li'); li.className = 'lesson' + (l.done ? ' done' : '') + (l.star ? ' starred' : '');
+      var label = document.createElement('label');
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!l.done;
+      cb.onchange = function () { l.done = cb.checked; commit(c); };
+      var t = document.createElement('span'); t.className = 't'; t.textContent = l.title;
+      label.appendChild(cb); label.appendChild(t);
+      var w = document.createElement('span'); w.className = 'weight num';
+      w.textContent = s.total ? pctText((l.sec / s.total) * 100) : '';
+      w.title = 'سهم این قسمت از دوره';
+      var d = document.createElement('button'); d.type = 'button'; d.className = 'dur num dur-btn'; d.textContent = fmtClock(l.sec);
+      d.style.direction = 'ltr'; d.title = 'ویرایش مدت';
+      d.onclick = function () {
+        var inp = document.createElement('input'); inp.type = 'text'; inp.className = 'dur-edit';
+        inp.value = fmtLatin(l.sec); inp.setAttribute('aria-label', 'مدت قسمت');
+        var fin = false;
+        var save = function () {
+          if (fin) return; fin = true;
+          var v = parseDur(inp.value);
+          if (v && v !== l.sec) { l.sec = v; commit(c); } else render();
+        };
+        inp.onblur = save;
+        inp.onkeydown = function (e) {
+          if (e.key === 'Enter') { e.preventDefault(); save(); }
+          if (e.key === 'Escape') { fin = true; render(); }
+        };
+        d.replaceWith(inp); inp.focus(); inp.select();
+      };
+      var x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.textContent = '×';
+      x.setAttribute('aria-label', 'حذف قسمت ' + l.title);
+      x.onclick = function () { c.lessons = c.lessons.filter(function (q) { return q !== l; }); commit(c); };
+      var st = document.createElement('button'); st.type = 'button'; st.className = 'star';
+      st.textContent = l.star ? '★' : '☆';
+      st.setAttribute('aria-pressed', l.star ? 'true' : 'false');
+      st.title = 'مهم است؛ بعداً به این قسمت برمی‌گردم';
+      st.setAttribute('aria-label', 'علامت مهم برای قسمت ' + l.title);
+      st.onclick = function () { l.star = !l.star; commit(c); };
+      li.appendChild(label); li.appendChild(st); li.appendChild(w); li.appendChild(d); li.appendChild(x);
+      ul.appendChild(li);
+    });
+
+    var form = document.createElement('form'); form.className = 'add-lesson';
+    var ti = document.createElement('input'); ti.type = 'text'; ti.className = 'title'; ti.placeholder = 'عنوان قسمت';
+    ti.id = 'title-' + c.id; ti.setAttribute('aria-label', 'عنوان قسمت'); ti.autocomplete = 'off';
+    var tm = document.createElement('input'); tm.type = 'text'; tm.className = 'time'; tm.placeholder = '12:30';
+    tm.id = 'time-' + c.id; tm.setAttribute('aria-label', 'مدت قسمت'); tm.autocomplete = 'off';
+    var ab = document.createElement('button'); ab.className = 'btn'; ab.type = 'submit'; ab.textContent = 'افزودن قسمت';
+    var chips = document.createElement('div'); chips.className = 'chips';
+    var lab = document.createElement('span'); lab.textContent = 'مدت را با دکمه‌ها جمع بزنید:'; chips.appendChild(lab);
+    [['+۳۰ ثانیه', 30], ['+۱ دقیقه', 60], ['+۵ دقیقه', 300], ['+۱۰ دقیقه', 600], ['+۳۰ دقیقه', 1800]].forEach(function (ch) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = ch[0];
+      b.onclick = function () { tm.value = fmtLatin((parseDur(tm.value) || 0) + ch[1]); err.textContent = ''; };
+      chips.appendChild(b);
+    });
+    var clr = document.createElement('button'); clr.type = 'button'; clr.className = 'chip clear'; clr.textContent = 'پاک';
+    clr.onclick = function () { tm.value = ''; }; chips.appendChild(clr);
+    var err = document.createElement('p'); err.className = 'err'; err.style.flexBasis = '100%'; err.textContent = errors[c.id] || '';
+    form.appendChild(ti); form.appendChild(tm); form.appendChild(ab); form.appendChild(chips); form.appendChild(err);
+
+    var det = document.createElement('details'); det.className = 'bulk';
+    var sm = document.createElement('summary'); sm.textContent = 'افزودن چندتایی: چسباندن لیست قسمت‌ها';
+    var pn = document.createElement('div'); pn.className = 'panel';
+    var ta = document.createElement('textarea'); ta.id = 'bulk-' + c.id; ta.rows = 6; ta.setAttribute('aria-label', 'لیست قسمت‌ها');
+    ta.placeholder = 'هر قسمت در یک خط:\nمقدمه - 8:15\nمتغیرها 22:40\nپروژه | 1:12:30';
+    var bb = document.createElement('button'); bb.type = 'button'; bb.className = 'btn'; bb.textContent = 'افزودن همه';
+    var bm = document.createElement('p'); bm.className = 'hint';
+    bb.onclick = function () {
+      var r = parseBulk(ta.value);
+      if (!r.items.length) { bm.textContent = 'هیچ خطی با مدت معتبر پیدا نشد. هر خط باید عنوان و مدتی مثل ۱۲:۳۰ داشته باشد.'; return; }
+      r.items.forEach(function (it) { c.lessons.push({ id: uid(), title: it.title, sec: it.sec, done: it.done, star: !!it.star }); });
+      setMsg(fa(r.items.length) + ' قسمت به «' + c.name + '» اضافه شد.' + (r.skipped.length ? ' ' + fa(r.skipped.length) + ' خط بدون مدت نادیده گرفته شد: ' + r.skipped.slice(0, 3).join('، ') : ''));
+      commit(c);
+    };
+    pn.appendChild(ta); pn.appendChild(bb); pn.appendChild(bm);
+    det.appendChild(sm); det.appendChild(pn);
+    form.onsubmit = function (ev) {
+      ev.preventDefault();
+      var title = ti.value.trim(), sec = parseDur(tm.value);
+      if (!title) { err.textContent = 'عنوان قسمت را بنویسید.'; ti.focus(); return; }
+      if (!sec) { err.textContent = 'مدت را مثل ۱۲:۳۰ (دقیقه:ثانیه)، ۱:۰۵:۲۰ (ساعت:دقیقه:ثانیه) یا فقط تعداد دقیقه بنویسید.'; tm.focus(); return; }
+      errors[c.id] = '';
+      c.lessons.push({ id: uid(), title: title, sec: sec, done: false });
+      commit(c);
+      var again = $('title-' + c.id); if (again) again.focus();
+    };
+
+    var foot = document.createElement('div'); foot.className = 'foot';
+    var hint = document.createElement('p'); hint.className = 'hint'; hint.textContent = 'مدت: دقیقه، دقیقه:ثانیه یا ساعت:دقیقه:ثانیه';
+    var del = document.createElement('button'); del.className = 'link-danger'; del.type = 'button'; del.textContent = 'حذف دوره';
+    var armed = false;
+    del.onclick = function () {
+      if (!armed) { armed = true; del.textContent = 'برای حذف دوباره بزنید'; setTimeout(function () { armed = false; del.textContent = 'حذف دوره'; }, 3000); return; }
+      courses = courses.filter(function (q) { return q !== c; });
+      if (store) store.remove(c.id);
+      lastJson = JSON.stringify(courses); render();
+    };
+    foot.appendChild(hint); foot.appendChild(del);
+
+    el.appendChild(head); el.appendChild(bar); el.appendChild(meta);
+    if (c.lessons.length) el.appendChild(ul);
+    el.appendChild(form); el.appendChild(det); el.appendChild(foot);
+    return el;
+  }
+
+  function setMsg(t) { $('ioMsg').textContent = t; }
+
+  // ---------- course carousel ----------
+  var curIdx = 0, GAP = 16;
+  function stepW() { return $('courses').clientWidth + GAP; }
+  function scrollPos(i) {
+    var rtl = getComputedStyle($('courses')).direction === 'rtl';
+    return (rtl ? -1 : 1) * i * stepW();
+  }
+  function goTo(i, smooth) {
+    if (!courses.length) { curIdx = 0; return; }
+    curIdx = Math.max(0, Math.min(courses.length - 1, i));
+    $('courses').scrollTo({ left: scrollPos(curIdx), behavior: smooth ? 'smooth' : 'auto' });
+    setActive();
+  }
+  function renderTabs() {
+    var strip = $('tabStrip');
+    strip.innerHTML = '';
+    $('tabs').hidden = courses.length < 2;
+    courses.forEach(function (c, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'tab';
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = c.name;
+      var p = document.createElement('span'); p.className = 'p'; p.textContent = pctText(calc(c).pct);
+      b.appendChild(n); b.appendChild(p);
+      b.onclick = function () { goTo(i, true); };
+      strip.appendChild(b);
+    });
+    setActive();
+  }
+  function setActive() {
+    var tabs = $('tabStrip').children;
+    for (var i = 0; i < tabs.length; i++) {
+      if (i === curIdx) { tabs[i].setAttribute('aria-current', 'true'); }
+      else tabs[i].removeAttribute('aria-current');
+    }
+    if (tabs[curIdx] && tabs[curIdx].scrollIntoView) tabs[curIdx].scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    $('prevC').disabled = curIdx <= 0;
+    $('nextC').disabled = curIdx >= courses.length - 1;
+  }
+  $('prevC').onclick = function () { goTo(curIdx - 1, true); };
+  $('nextC').onclick = function () { goTo(curIdx + 1, true); };
+  var rafId = 0;
+  $('courses').addEventListener('scroll', function () {
+    if (rafId) return;
+    rafId = requestAnimationFrame(function () {
+      rafId = 0;
+      if (!courses.length) return;
+      var i = Math.min(courses.length - 1, Math.round(Math.abs($('courses').scrollLeft) / stepW()));
+      if (i !== curIdx) { curIdx = i; setActive(); }
+    });
+  }, { passive: true });
+  window.addEventListener('resize', function () { goTo(curIdx, false); });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target && e.target.tagName;
+    if (t === 'INPUT' || t === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'ArrowLeft') goTo(curIdx + 1, true);
+    else if (e.key === 'ArrowRight') goTo(curIdx - 1, true);
+  });
+
+  // ---------- export / import ----------
+  var downloads = null;
+  function exportObj() {
+    return {
+      format: 'course-tracker', version: 1, exportedAt: new Date().toISOString(),
+      courses: courses.map(function (c) {
+        return { name: c.name, lessons: c.lessons.map(function (l) { return { title: l.title, duration: fmtLatin(l.sec), done: !!l.done, important: !!l.star }; }) };
+      })
+    };
+  }
+  function exportText() { return JSON.stringify(exportObj(), null, 2); }
+
+  function toLesson(l) {
+    var sec = null;
+    if (typeof l.sec === 'number') sec = Math.round(l.sec);
+    else if (typeof l.seconds === 'number') sec = Math.round(l.seconds);
+    else if (typeof l.minutes === 'number') sec = Math.round(l.minutes * 60);
+    else if (typeof l.duration === 'number') sec = Math.round(l.duration * 60);
+    else if (l.duration != null) sec = parseDur(l.duration);
+    var title = String(l.title || l.name || '').trim();
+    return sec > 0 && title ? { title: title, sec: sec, done: !!l.done, star: !!(l.star || l.important) } : null;
+  }
+  // Accepts the exported JSON, or plain text: "# course name" lines followed by lesson lines.
+  function parseImport(text) {
+    var out = [], bad = 0;
+    var t = String(text).trim().replace(/^\uFEFF/, '');
+    if (!t) return { courses: out, bad: 0 };
+    var data = null;
+    try { data = JSON.parse(t); } catch (e) {}
+    if (data) {
+      var list = Array.isArray(data) ? data : (Array.isArray(data.courses) ? data.courses : []);
+      list.forEach(function (c) {
+        var name = String((c && (c.name || c.title)) || '').trim();
+        var ls = [];
+        ((c && c.lessons) || []).forEach(function (l) { var x = toLesson(l); if (x) ls.push(x); else bad++; });
+        if (name) out.push({ name: name, lessons: ls });
+      });
+      return { courses: out, bad: bad };
+    }
+    var cur = null, buf = [];
+    var flush = function () {
+      if (cur) { var r = parseBulk(buf.join('\n')); bad += r.skipped.length; out.push({ name: cur, lessons: r.items }); }
+      buf = [];
+    };
+    t.split(/\r?\n/).forEach(function (line) {
+      var h = line.match(/^\s*#+\s*(.+)$/);
+      if (h) { flush(); cur = h[1].trim(); } else buf.push(line);
+    });
+    flush();
+    return { courses: out, bad: bad };
+  }
+  function importText(text) {
+    var r = parseImport(text);
+    if (!r.courses.length) { setMsg('چیزی برای وارد کردن پیدا نشد. فایل باید خروجی همین برنامه یا متنی با خط «# نام دوره» باشد.'); return; }
+    var added = 0, updated = 0, lessonsNew = 0, changed = [];
+    r.courses.forEach(function (ic, i) {
+      var ex = courses.filter(function (c) { return c.name.trim().toLowerCase() === ic.name.toLowerCase(); })[0];
+      if (!ex) {
+        ex = { id: uid(), name: ic.name, order: Date.now() + i, lessons: [] };
+        courses.push(ex); added++;
+      } else updated++;
+      ic.lessons.forEach(function (il) {
+        var m = ex.lessons.filter(function (l) { return l.title === il.title; })[0];
+        if (m) { m.sec = il.sec; if (il.done) m.done = true; if (il.star) m.star = true; }
+        else { ex.lessons.push({ id: uid(), title: il.title, sec: il.sec, done: il.done, star: !!il.star }); lessonsNew++; }
+      });
+      changed.push(ex);
+    });
+    lastJson = JSON.stringify(courses);
+    render();
+    if (store) changed.forEach(function (c) { store.save(c); });
+    setMsg('وارد شد: ' + fa(added) + ' دوره جدید، ' + fa(updated) + ' دوره به‌روز شد، ' + fa(lessonsNew) + ' قسمت جدید.' +
+      (r.bad ? ' ' + fa(r.bad) + ' خط یا قسمت نامعتبر نادیده گرفته شد.' : ''));
+  }
+
+  $('btnExport').onclick = async function () {
+    if (!courses.length) { setMsg('هنوز دوره‌ای برای دریافت وجود ندارد.'); return; }
+    var name = 'courses-' + new Date().toISOString().slice(0, 10) + '.json';
+    if (!downloads) { $('pastePanel').hidden = false; $('pasteText').value = exportText(); setMsg('دریافت فایل در این نما ممکن نیست. متن اطلاعات در کادر زیر آمده؛ آن را کپی کنید.'); return; }
+    try { await downloads.save({ filename: name, data: exportText() }); setMsg('فایل آماده ذخیره شد.'); }
+    catch (e) { if (!e || e.code !== 'declined') setMsg('ذخیره فایل انجام نشد. از «کپی اطلاعات» استفاده کنید.'); }
+  };
+  $('btnCopy').onclick = function () {
+    var t = exportText();
+    var fallback = function () { $('pastePanel').hidden = false; $('pasteText').value = t; $('pasteText').select(); setMsg('کپی خودکار ممکن نشد. متن در کادر زیر است؛ آن را انتخاب و کپی کنید.'); };
+    try { navigator.clipboard.writeText(t).then(function () { setMsg('اطلاعات کپی شد.'); }, fallback); } catch (e) { fallback(); }
+  };
+  $('btnImport').onclick = function () { $('fileIn').click(); };
+  $('fileIn').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () { importText(rd.result); };
+    rd.onerror = function () { setMsg('خواندن فایل انجام نشد.'); };
+    rd.readAsText(f); this.value = '';
+  };
+  $('btnPaste').onclick = function () { var p = $('pastePanel'); p.hidden = !p.hidden; if (!p.hidden) $('pasteText').focus(); };
+  $('btnPasteGo').onclick = function () { importText($('pasteText').value); $('pasteText').value = ''; $('pastePanel').hidden = true; };
+
+  function commit(c) {
+    lastJson = JSON.stringify(courses);
+    render();
+    if (store) store.save(c);
+  }
+
+  function addCourse(name) {
+    var c = { id: uid(), name: name, lessons: [], order: Date.now() };
+    courses.push(c); curIdx = courses.length - 1; commit(c);
+    return c;
+  }
+  function addSample() {
+    var c = addCourse('نمونه: مقدمه‌ای بر پایتون');
+    [['نصب و آماده‌سازی', '8:15'], ['متغیرها و انواع داده', '22:40'], ['شرط‌ها و حلقه‌ها', '35:10'],
+     ['توابع', '41:05'], ['پروژه پایانی', '1:12:30']].forEach(function (r) {
+      c.lessons.push({ id: uid(), title: r[0], sec: parseDur(r[1]), done: false });
+    });
+    c.lessons[0].done = true;
+    commit(c);
+  }
+
+  $('addCourse').onsubmit = function (ev) {
+    ev.preventDefault();
+    var n = $('courseName').value.trim();
+    if (!n) { $('courseName').focus(); return; }
+    $('courseName').value = '';
+    var c = addCourse(n);
+    var t = $('title-' + c.id); if (t) t.focus();
+  };
+
+  function clean(d, id) {
+    var ls = Array.isArray(d.lessons) ? d.lessons : [];
+    return { id: id, name: String(d.name || ''), order: Number(d.order) || 0,
+      lessons: ls.map(function (l) { return { id: String(l.id), title: String(l.title), sec: Number(l.sec) || 0, done: !!l.done, star: !!l.star }; }) };
+  }
+
+  function useLocal() {
+    var KEY = 'course-tracker-v1';
+    try { courses = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { courses = []; }
+    var persist = function () { try { localStorage.setItem(KEY, JSON.stringify(courses)); } catch (e) {} };
+    store = { save: persist, remove: persist };
+    $('storeNote').textContent = 'داده‌ها روی همین دستگاه ذخیره می‌شوند. برای پشتیبان‌گیری از «دریافت اطلاعات (فایل)» استفاده کنید.';
+    lastJson = JSON.stringify(courses); render();
+  }
+
+  render();
+
+  downloads = {
+    save: function (o) {
+      return new Promise(function (res, rej) {
+        try {
+          var blob = new Blob([o.data], { type: 'application/json' });
+          var u = URL.createObjectURL(blob);
+          var el = document.createElement('a');
+          el.href = u; el.download = o.filename;
+          document.body.appendChild(el); el.click(); el.remove();
+          setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
+          res();
+        } catch (e) { rej(e); }
+      });
+    }
+  };
+  useLocal();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
