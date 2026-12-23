@@ -10,6 +10,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap">
+<script>try{var __t=localStorage.getItem('ct-theme');if(__t==='light'||__t==='dark')document.documentElement.setAttribute('data-theme',__t);}catch(e){}</script>
 <style>
 html { color-scheme: light; }
 body { margin: 0; }
@@ -141,15 +142,58 @@ input[type=password] { background: var(--surface); border: 1px solid var(--line)
 #syncState[data-kind="ok"] { color: var(--accent); }
 .chip.star-filter { background: transparent; border: 1px solid var(--star); color: var(--star); }
 .chip.star-filter[aria-pressed="true"] { background: var(--star); color: var(--bg); }
+header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+header.top > div { min-width: 0; }
+.gear { flex: none; display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; color: var(--fg); font-size: .9rem; }
+.gear[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.gear svg { width: 18px; height: 18px; }
+.settings { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.settings section { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.settings h3 { margin: 0; font-size: .85rem; font-weight: 500; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; padding: 3px; gap: 2px; background: var(--bg); }
+.seg button { border: 0; background: transparent; color: var(--muted); border-radius: 99px; padding: 5px 18px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .seg button[aria-pressed="true"] { color: #0c1a18; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg button[aria-pressed="true"] { color: #0c1a18; } }
 @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>ردیاب دوره‌های آموزشی</h1>
-    <p class="sub">هر قسمت را با مدت‌زمانش ثبت کنید. قسمت بلندتر سهم بیشتری در درصد پیشرفت دارد.</p>
+  <header class="top">
+    <div>
+      <h1>ردیاب دوره‌های آموزشی</h1>
+      <p class="sub">هر قسمت را با مدت‌زمانش ثبت کنید. قسمت بلندتر سهم بیشتری در درصد پیشرفت دارد.</p>
+    </div>
+    <button class="gear" type="button" id="btnSettings" aria-expanded="false" aria-controls="settingsPanel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      تنظیمات
+    </button>
   </header>
+
+  <div class="settings" id="settingsPanel" hidden>
+    <section aria-label="ظاهر">
+      <h3>ظاهر برنامه</h3>
+      <div class="seg" role="group" aria-label="تم">
+        <button type="button" id="themeLight" aria-pressed="false">روشن</button>
+        <button type="button" id="themeDark" aria-pressed="false">تیره</button>
+      </div>
+    </section>
+    <section aria-label="اطلاعات">
+      <h3>اطلاعات</h3>
+      <div class="toolbar">
+        <button class="btn ghost" type="button" id="btnExport">دریافت اطلاعات (فایل)</button>
+        <button class="btn ghost" type="button" id="btnCopy">کپی اطلاعات</button>
+        <button class="btn ghost" type="button" id="btnImport">وارد کردن فایل</button>
+        <button class="btn ghost" type="button" id="btnPaste">وارد کردن از متن</button>
+        <input type="file" id="fileIn" accept=".json,.txt,application/json,text/plain" hidden>
+      </div>
+      <div class="panel" id="pastePanel" hidden style="width:100%">
+        <textarea id="pasteText" rows="7" aria-label="متن برای وارد کردن" placeholder="فایل JSON را اینجا بچسبانید، یا متن ساده:&#10;# نام دوره&#10;مقدمه - 8:15&#10;متغیرها - 22:40"></textarea>
+        <button class="btn" type="button" id="btnPasteGo">وارد کن</button>
+      </div>
+    </section>
+  </div>
 
   <section class="summary" id="summary" aria-live="polite"></section>
 
@@ -158,18 +202,9 @@ input[type=password] { background: var(--surface); border: 1px solid var(--line)
     <button class="btn" type="submit">افزودن دوره</button>
   </form>
 
-  <section class="toolbar" aria-label="دریافت و وارد کردن اطلاعات">
-    <button class="btn ghost" type="button" id="btnExport">دریافت اطلاعات (فایل)</button>
-    <button class="btn ghost" type="button" id="btnCopy">کپی اطلاعات</button>
-    <button class="btn ghost" type="button" id="btnImport">وارد کردن فایل</button>
-    <button class="btn ghost" type="button" id="btnPaste">وارد کردن از متن</button>
+  <section class="toolbar" aria-label="همگام‌سازی">
     <button class="btn ghost" type="button" id="btnSync">همگام‌سازی دستگاه‌ها</button>
-    <input type="file" id="fileIn" accept=".json,.txt,application/json,text/plain" hidden>
   </section>
-  <div class="panel" id="pastePanel" hidden>
-    <textarea id="pasteText" rows="7" aria-label="متن برای وارد کردن" placeholder="فایل JSON را اینجا بچسبانید، یا متن ساده:&#10;# نام دوره&#10;مقدمه - 8:15&#10;متغیرها - 22:40"></textarea>
-    <button class="btn" type="button" id="btnPasteGo">وارد کن</button>
-  </div>
   <div class="panel" id="syncPanel" hidden>
     <div class="panel" id="syncOff">
       <p class="hint">برای هماهنگ شدن گوشی و کامپیوتر، این مراحل را روی هر دو دستگاه انجام دهید. اطلاعات در یک Gist مخفی در حساب GitHub خودتان نگه‌داری می‌شود.</p>
@@ -283,6 +318,8 @@ input[type=password] { background: var(--surface); border: 1px solid var(--line)
   function pctText(p) { return fa(Math.round(p)) + '٪'; }
 
   function render() {
+    var keepTop = {}, pageY = window.scrollY;
+    document.querySelectorAll('#courses .lessons').forEach(function (u) { keepTop[u.getAttribute('data-cid')] = u.scrollTop; });
     var all = courses.reduce(function (a, c) {
       var s = calc(c); a.total += s.total; a.done += s.done;
       a.lc += c.lessons.length; a.ld += c.lessons.filter(function (l) { return l.done; }).length;
@@ -313,6 +350,8 @@ input[type=password] { background: var(--surface); border: 1px solid var(--line)
     courses.forEach(function (c) { host.appendChild(courseEl(c)); });
     renderTabs();
     goTo(curIdx, false);
+    host.querySelectorAll('.lessons').forEach(function (u) { var t = keepTop[u.getAttribute('data-cid')]; if (t) u.scrollTop = t; });
+    if (pageY) window.scrollTo(0, pageY);
   }
 
   function courseEl(c) {
@@ -346,7 +385,7 @@ input[type=password] { background: var(--surface); border: 1px solid var(--line)
       meta.appendChild(fb);
     }
 
-    var ul = document.createElement('ul'); ul.className = 'lessons';
+    var ul = document.createElement('ul'); ul.className = 'lessons'; ul.setAttribute('data-cid', c.id);
     (onlyStar[c.id] ? c.lessons.filter(function (l) { return l.star; }) : c.lessons).forEach(function (l) {
       var li = document.createElement('li'); li.className = 'lesson' + (l.done ? ' done' : '') + (l.star ? ' starred' : '');
       var label = document.createElement('label');
@@ -589,13 +628,13 @@ input[type=password] { background: var(--surface); border: 1px solid var(--line)
   $('btnExport').onclick = async function () {
     if (!courses.length) { setMsg('هنوز دوره‌ای برای دریافت وجود ندارد.'); return; }
     var name = 'courses-' + new Date().toISOString().slice(0, 10) + '.json';
-    if (!downloads) { $('pastePanel').hidden = false; $('pasteText').value = exportText(); setMsg('دریافت فایل در این نما ممکن نیست. متن اطلاعات در کادر زیر آمده؛ آن را کپی کنید.'); return; }
+    if (!downloads) { $('settingsPanel').hidden = false; $('btnSettings').setAttribute('aria-expanded', 'true'); $('pastePanel').hidden = false; $('pasteText').value = exportText(); setMsg('دریافت فایل در این نما ممکن نیست. متن اطلاعات در کادر زیر آمده؛ آن را کپی کنید.'); return; }
     try { await downloads.save({ filename: name, data: exportText() }); setMsg('فایل آماده ذخیره شد.'); }
     catch (e) { if (!e || e.code !== 'declined') setMsg('ذخیره فایل انجام نشد. از «کپی اطلاعات» استفاده کنید.'); }
   };
   $('btnCopy').onclick = function () {
     var t = exportText();
-    var fallback = function () { $('pastePanel').hidden = false; $('pasteText').value = t; $('pasteText').select(); setMsg('کپی خودکار ممکن نشد. متن در کادر زیر است؛ آن را انتخاب و کپی کنید.'); };
+    var fallback = function () { $('settingsPanel').hidden = false; $('btnSettings').setAttribute('aria-expanded', 'true'); $('pastePanel').hidden = false; $('pasteText').value = t; $('pasteText').select(); setMsg('کپی خودکار ممکن نشد. متن در کادر زیر است؛ آن را انتخاب و کپی کنید.'); };
     try { navigator.clipboard.writeText(t).then(function () { setMsg('اطلاعات کپی شد.'); }, fallback); } catch (e) { fallback(); }
   };
   $('btnImport').onclick = function () { $('fileIn').click(); };
@@ -666,6 +705,29 @@ input[type=password] { background: var(--surface); border: 1px solid var(--line)
     lastJson = JSON.stringify(courses); render();
     initSync();
   }
+
+  // ---------- settings + theme ----------
+  function effectiveTheme() {
+    var t = document.documentElement.getAttribute('data-theme');
+    if (t === 'light' || t === 'dark') return t;
+    return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  function paintTheme() {
+    var e = effectiveTheme();
+    $('themeLight').setAttribute('aria-pressed', e === 'light' ? 'true' : 'false');
+    $('themeDark').setAttribute('aria-pressed', e === 'dark' ? 'true' : 'false');
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', e === 'dark' ? '#12181e' : '#f3f5f7');
+  }
+  function setTheme(t) { document.documentElement.setAttribute('data-theme', t); lsSet('ct-theme', t); paintTheme(); }
+  $('themeLight').onclick = function () { setTheme('light'); };
+  $('themeDark').onclick = function () { setTheme('dark'); };
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme); } catch (e) {}
+  paintTheme();
+  $('btnSettings').onclick = function () {
+    var p = $('settingsPanel'); p.hidden = !p.hidden;
+    this.setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
+  };
 
   // ---------- cross-device sync through a secret GitHub Gist ----------
   var GFILE = 'course-tracker-sync.json';

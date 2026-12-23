@@ -1,4 +1,4 @@
-const CACHE = 'course-tracker-v2';
+const CACHE = 'course-tracker-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', (e) => {
