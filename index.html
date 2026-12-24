@@ -144,9 +144,9 @@ input[type=password] { background: var(--surface); border: 1px solid var(--line)
 .chip.star-filter[aria-pressed="true"] { background: var(--star); color: var(--bg); }
 header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 header.top > div { min-width: 0; }
-.gear { flex: none; display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; color: var(--fg); font-size: .9rem; }
+.gear { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; background: var(--surface); border: 1px solid var(--line); border-radius: 50%; padding: 0; color: var(--fg); }
 .gear[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
-.gear svg { width: 18px; height: 18px; }
+.gear svg { width: 22px; height: 22px; }
 .settings { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 .settings section { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .settings h3 { margin: 0; font-size: .85rem; font-weight: 500; color: var(--muted); }
@@ -155,6 +155,37 @@ header.top > div { min-width: 0; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 :root[data-theme="dark"] .seg button[aria-pressed="true"] { color: #0c1a18; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg button[aria-pressed="true"] { color: #0c1a18; } }
+.actionbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.add-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 20px; }
+.add-btn svg { width: 18px; height: 18px; }
+.icons { display: flex; gap: 10px; }
+.iconbtn { position: relative; width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface); border: 1px solid var(--line); border-radius: 50%; padding: 0; color: var(--accent); }
+.iconbtn[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.iconbtn svg { width: 22px; height: 22px; }
+.badge { position: absolute; top: -5px; inset-inline-start: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: #fff; font-size: .72rem; line-height: 20px; text-align: center; }
+:root[data-theme="dark"] .badge { color: #0c1a18; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge { color: #0c1a18; } }
+.addpanel, .archive { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.addpanel input[type=text] { width: 100%; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.arch-list { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.arch-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); }
+.arch-card h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.arch-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.arch-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.arch-card details summary { cursor: pointer; color: var(--accent); font-size: .9rem; }
+ul.ro { list-style: none; margin: 8px 0 0; padding: 0; max-height: 40vh; overflow-y: auto; font-size: .9rem; color: var(--muted); }
+ul.ro li { padding: 3px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+ul.ro li.d { color: var(--fg); }
+.ttl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.kind { font-size: .72rem; color: var(--accent); background: var(--accent-soft); border-radius: 99px; padding: 0 10px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions .btn { padding: 7px 14px; font-size: .9rem; }
+.actions .btn[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.foot { justify-content: flex-start; }
+.addbox { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.addbox .add-lesson { border-top: 0; padding-top: 0; }
+.addbox details.bulk { border-top: 0; padding-top: 0; }
 @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
 </style>
 </head>
@@ -163,11 +194,9 @@ header.top > div { min-width: 0; }
   <header class="top">
     <div>
       <h1>ردیاب دوره‌های آموزشی</h1>
-      <p class="sub">هر قسمت را با مدت‌زمانش ثبت کنید. قسمت بلندتر سهم بیشتری در درصد پیشرفت دارد.</p>
     </div>
-    <button class="gear" type="button" id="btnSettings" aria-expanded="false" aria-controls="settingsPanel">
+    <button class="gear" type="button" id="btnSettings" aria-expanded="false" aria-controls="settingsPanel" aria-label="تنظیمات" title="تنظیمات">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-      تنظیمات
     </button>
   </header>
 
@@ -197,14 +226,43 @@ header.top > div { min-width: 0; }
 
   <section class="summary" id="summary" aria-live="polite"></section>
 
-  <form class="add-course" id="addCourse">
-    <input type="text" id="courseName" placeholder="نام دوره جدید، مثلاً «پایتون از صفر»" autocomplete="off" aria-label="نام دوره جدید">
-    <button class="btn" type="submit">افزودن دوره</button>
+  <section class="actionbar" aria-label="عملیات">
+    <button class="btn add-btn" type="button" id="btnAdd" aria-expanded="false" aria-controls="addPanel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      افزودن
+    </button>
+    <div class="icons">
+      <button class="iconbtn" type="button" id="btnSync" aria-label="همگام‌سازی دستگاه‌ها" title="همگام‌سازی دستگاه‌ها">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.4L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.5 4.4L20 15.5"/><path d="M20 20v-4.5h-4.5"/></svg>
+      </button>
+      <button class="iconbtn" type="button" id="btnArchive" aria-expanded="false" aria-controls="archivePanel" aria-label="دوره‌های تمام‌شده و کنار گذاشته‌شده" title="دوره‌های تمام‌شده و کنار گذاشته‌شده">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4.5" rx="1"/><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5"/><path d="M9.5 13l2 2 3.5-4"/></svg>
+        <span class="badge num" id="archBadge" hidden></span>
+      </button>
+    </div>
+  </section>
+
+  <form class="addpanel" id="addCourse" hidden>
+    <div class="seg" role="group" aria-label="نوع">
+      <button type="button" id="kindVideo" aria-pressed="true">دوره‌ی ویدیویی</button>
+      <button type="button" id="kindBook" aria-pressed="false">کتاب</button>
+    </div>
+    <input type="text" id="courseName" autocomplete="off" aria-label="نام">
+    <p class="hint" id="kindHint"></p>
+    <div class="row">
+      <button class="btn" type="submit">ثبت</button>
+      <button class="btn ghost" type="button" id="addCancel">انصراف</button>
+    </div>
   </form>
 
-  <section class="toolbar" aria-label="همگام‌سازی">
-    <button class="btn ghost" type="button" id="btnSync">همگام‌سازی دستگاه‌ها</button>
-  </section>
+  <div class="archive" id="archivePanel" hidden>
+    <div class="seg" role="group" aria-label="دسته">
+      <button type="button" id="archTabDone" aria-pressed="true">تمام‌شده</button>
+      <button type="button" id="archTabLater" aria-pressed="false">برای بعد</button>
+    </div>
+    <div class="arch-list" id="archList"></div>
+  </div>
+
   <div class="panel" id="syncPanel" hidden>
     <div class="panel" id="syncOff">
       <p class="hint">برای هماهنگ شدن گوشی و کامپیوتر، این مراحل را روی هر دو دستگاه انجام دهید. اطلاعات در یک Gist مخفی در حساب GitHub خودتان نگه‌داری می‌شود.</p>
@@ -275,8 +333,9 @@ header.top > div { min-width: 0; }
       .replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; })
       .replace(/[٫：]/g, ':');
   }
-  // One lesson per line: "title - 12:30", "12:30 title", "title | 1:05:20", "title 45 دقیقه". Optional "[x]" / "✓" prefix marks it watched.
-  function parseBulk(text) {
+  // One lesson per line. Video: "title - 12:30", "12:30 title", "title | 1:05:20", "title 45 دقیقه". Book: "title - 30" (pages).
+  // Optional "[x]" / "✓" prefix marks it done, "★" marks it important.
+  function parseBulk(text, book) {
     var items = [], skipped = [];
     String(text).split(/\r?\n/).forEach(function (line) {
       var raw = line.trim(); if (!raw) return;
@@ -286,11 +345,16 @@ header.top > div { min-width: 0; }
       var pm = raw.match(/^(\[x\]|✓|✔)\s*/i);
       if (pm) { done = true; raw = raw.slice(pm[0].length); }
       var n = normDigits(raw), sec = null, title = '';
-      var m = n.match(/(\d+(?::\d{1,2}){1,2})/);
-      if (m) { sec = parseDur(m[1]); title = raw.slice(0, m.index) + ' ' + raw.slice(m.index + m[0].length); }
-      else {
-        var m2 = n.match(/(\d+)\s*(?:دقیقه|min|m)\s*$/i);
-        if (m2) { sec = parseDur(m2[1]); title = raw.slice(0, m2.index); }
+      if (book) {
+        var mb = n.match(/(\d+)\s*(?:صفحه|ص|pages?|p)?\s*$/i);
+        if (mb) { sec = Number(mb[1]); title = raw.slice(0, mb.index); }
+      } else {
+        var m = n.match(/(\d+(?::\d{1,2}){1,2})/);
+        if (m) { sec = parseDur(m[1]); title = raw.slice(0, m.index) + ' ' + raw.slice(m.index + m[0].length); }
+        else {
+          var m2 = n.match(/(\d+)\s*(?:دقیقه|min|m)\s*$/i);
+          if (m2) { sec = parseDur(m2[1]); title = raw.slice(0, m2.index); }
+        }
       }
       title = title.replace(/^[\s|\-–—،,;:()\[\]]+|[\s|\-–—،,;:()\[\]]+$/g, '').replace(/\s{2,}/g, ' ');
       if (sec && title) items.push({ title: title, sec: sec, done: done, star: star }); else skipped.push(line.trim());
@@ -317,52 +381,150 @@ header.top > div { min-width: 0; }
   }
   function pctText(p) { return fa(Math.round(p)) + '٪'; }
 
+  var addOpen = {};        // per-course: add-lesson box open (not saved)
+  var archTab = 'done';
+  function act() { return courses.filter(function (c) { return (c.st || 'active') === 'active'; }); }
+  function isBook(c) { return c.k === 'book'; }
+  function unitWord(c) { return isBook(c) ? 'بخش' : 'قسمت'; }
+  function unitPlural(c) { return isBook(c) ? 'بخش‌ها' : 'قسمت‌ها'; }
+  function fmtAmt(c, n) { return isBook(c) ? fa(n) + ' صفحه' : fmtDur(n); }
+  function fmtShort(c, n) { return isBook(c) ? fa(n) + ' ص' : fmtClock(n); }
+  function editText(c, n) { return isBook(c) ? String(n) : fmtLatin(n); }
+  function parseAmt(c, txt) {
+    if (!isBook(c)) return parseDur(txt);
+    var t = normDigits(txt).trim();
+    return /^\d+$/.test(t) && Number(t) > 0 ? Number(t) : null;
+  }
+
   function render() {
     var keepTop = {}, pageY = window.scrollY;
     document.querySelectorAll('#courses .lessons').forEach(function (u) { keepTop[u.getAttribute('data-cid')] = u.scrollTop; });
-    var all = courses.reduce(function (a, c) {
-      var s = calc(c); a.total += s.total; a.done += s.done;
-      a.lc += c.lessons.length; a.ld += c.lessons.filter(function (l) { return l.done; }).length;
-      return a;
-    }, { total: 0, done: 0, lc: 0, ld: 0 });
-    var allPct = all.total ? (all.done / all.total) * 100 : 0;
+    var list = act();
+    var sumPct = 0, withData = 0, ld = 0, lc = 0, remSec = 0, remPages = 0;
+    list.forEach(function (c) {
+      var s = calc(c);
+      if (s.total) { sumPct += s.pct; withData++; }
+      lc += c.lessons.length; ld += c.lessons.filter(function (l) { return l.done; }).length;
+      if (isBook(c)) remPages += s.total - s.done; else remSec += s.total - s.done;
+    });
+    var allPct = withData ? sumPct / withData : 0;
+    var rem = [];
+    if (remSec) rem.push(fmtDur(remSec));
+    if (remPages) rem.push(fa(remPages) + ' صفحه');
 
     $('summary').innerHTML =
       '<div class="summary-top"><div><div class="sub">پیشرفت کل</div><div class="big num">' + pctText(allPct) + '</div></div>' +
-      '<div class="stats"><span>دوره‌ها: <b class="num">' + fa(courses.length) + '</b></span>' +
-      '<span>قسمت‌ها: <b class="num">' + fa(all.ld) + '</b> از <b class="num">' + fa(all.lc) + '</b></span>' +
-      '<span>باقی‌مانده: <b>' + (all.total ? fmtDur(all.total - all.done) : '—') + '</b></span></div></div>' +
+      '<div class="stats"><span>دوره‌ها: <b class="num">' + fa(list.length) + '</b></span>' +
+      '<span>بخش‌ها: <b class="num">' + fa(ld) + '</b> از <b class="num">' + fa(lc) + '</b></span>' +
+      '<span>باقی‌مانده: <b>' + (rem.length ? rem.join(' و ') : '—') + '</b></span></div></div>' +
       '<div class="bar" role="progressbar" aria-valuenow="' + Math.round(allPct) + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + allPct.toFixed(1) + '%"></i></div>';
 
+    renderArchive();
     var host = $('courses');
     host.innerHTML = '';
-    if (!courses.length) {
+    if (!list.length) {
       var e = document.createElement('div');
       e.className = 'empty';
-      e.innerHTML = '<div>هنوز دوره‌ای ثبت نشده. نام دوره را بالا بنویسید و قسمت‌هایش را با مدت‌زمان اضافه کنید.</div>';
-      var b = document.createElement('button');
-      b.className = 'btn ghost'; b.type = 'button'; b.textContent = 'افزودن دوره نمونه';
-      b.onclick = addSample;
-      e.appendChild(b); host.appendChild(e);
+      e.innerHTML = '<div>' + (courses.length
+        ? 'دوره‌ی فعالی ندارید. با «افزودن» دوره‌ی تازه بسازید یا از آیکون آرشیو یک دوره را برگردانید.'
+        : 'هنوز دوره‌ای ثبت نشده. با دکمه‌ی «افزودن» اولین دوره یا کتاب را بسازید.') + '</div>';
+      if (!courses.length) {
+        var b = document.createElement('button');
+        b.className = 'btn ghost'; b.type = 'button'; b.textContent = 'افزودن دوره نمونه';
+        b.onclick = addSample;
+        e.appendChild(b);
+      }
+      host.appendChild(e);
       renderTabs();
       return;
     }
-    courses.forEach(function (c) { host.appendChild(courseEl(c)); });
+    list.forEach(function (c) { host.appendChild(courseEl(c)); });
     renderTabs();
     goTo(curIdx, false);
     host.querySelectorAll('.lessons').forEach(function (u) { var t = keepTop[u.getAttribute('data-cid')]; if (t) u.scrollTop = t; });
     if (pageY) window.scrollTo(0, pageY);
   }
 
+  function deleteCourse(c) {
+    courses = courses.filter(function (q) { return q !== c; });
+    tomb[c.id] = Date.now();
+    if (store) store.remove(c.id);
+    lastJson = JSON.stringify(courses); render();
+  }
+  function armedDelete(btn, label, c) {
+    var armed = false;
+    btn.onclick = function () {
+      if (!armed) { armed = true; btn.textContent = 'برای حذف دوباره بزنید'; setTimeout(function () { armed = false; btn.textContent = label; }, 3000); return; }
+      deleteCourse(c);
+    };
+  }
+
+  function renderArchive() {
+    var done = courses.filter(function (c) { return c.st === 'done'; });
+    var later = courses.filter(function (c) { return c.st === 'later'; });
+    var n = done.length + later.length, badge = $('archBadge');
+    badge.textContent = fa(n); badge.hidden = !n;
+    $('archTabDone').textContent = 'تمام‌شده (' + fa(done.length) + ')';
+    $('archTabLater').textContent = 'برای بعد (' + fa(later.length) + ')';
+    $('archTabDone').setAttribute('aria-pressed', archTab === 'done' ? 'true' : 'false');
+    $('archTabLater').setAttribute('aria-pressed', archTab === 'later' ? 'true' : 'false');
+    var host = $('archList'); host.innerHTML = '';
+    var list = archTab === 'done' ? done : later;
+    if (!list.length) {
+      var p = document.createElement('p'); p.className = 'hint';
+      p.textContent = archTab === 'done' ? 'هنوز دوره‌ای را تمام‌شده علامت نزده‌اید.' : 'دوره‌ای برای بعد کنار نگذاشته‌اید.';
+      host.appendChild(p); return;
+    }
+    list.forEach(function (c) { host.appendChild(archCard(c)); });
+  }
+  function archCard(c) {
+    var s = calc(c), el = document.createElement('article'); el.className = 'arch-card';
+    var top = document.createElement('div'); top.className = 'arch-top';
+    var ttl = document.createElement('div'); ttl.className = 'ttl';
+    var h = document.createElement('h3'); h.textContent = c.name; ttl.appendChild(h);
+    if (isBook(c)) { var kb = document.createElement('span'); kb.className = 'kind'; kb.textContent = 'کتاب'; ttl.appendChild(kb); }
+    var pct = document.createElement('div'); pct.className = 'pct num'; pct.textContent = pctText(s.pct);
+    top.appendChild(ttl); top.appendChild(pct);
+    var bar = document.createElement('div'); bar.className = 'bar'; bar.innerHTML = '<i style="width:' + s.pct.toFixed(1) + '%"></i>';
+    var nd = c.lessons.filter(function (l) { return l.done; }).length;
+    var meta = document.createElement('div'); meta.className = 'meta';
+    meta.innerHTML = '<span class="num">' + fa(nd) + ' از ' + fa(c.lessons.length) + ' ' + unitWord(c) + '</span><span>مجموع: ' + (s.total ? fmtAmt(c, s.total) : '—') + '</span>';
+    var det = document.createElement('details');
+    var sm = document.createElement('summary'); sm.textContent = 'نمایش ' + unitPlural(c);
+    var ul = document.createElement('ul'); ul.className = 'ro';
+    c.lessons.forEach(function (l) {
+      var li = document.createElement('li'); li.className = l.done ? 'd' : '';
+      li.textContent = (l.done ? '✓ ' : '○ ') + (l.star ? '★ ' : '') + l.title + ' · ' + fmtShort(c, l.sec);
+      ul.appendChild(li);
+    });
+    det.appendChild(sm); det.appendChild(ul);
+    var acts = document.createElement('div'); acts.className = 'arch-actions';
+    var back = document.createElement('button'); back.type = 'button'; back.className = 'btn ghost';
+    back.textContent = c.st === 'done' ? 'بازگرداندن به دوره‌های فعال' : 'شروع / ادامه‌ی دوره';
+    back.onclick = function () {
+      c.st = 'active'; c.su = Date.now();
+      setMsg('«' + c.name + '» به دوره‌های فعال برگشت.');
+      commit(c);
+      var i = act().indexOf(c); if (i >= 0) goTo(i, false);
+    };
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'link-danger'; del.textContent = 'حذف دوره';
+    armedDelete(del, 'حذف دوره', c);
+    acts.appendChild(back); acts.appendChild(del);
+    el.appendChild(top); el.appendChild(bar); el.appendChild(meta); el.appendChild(det); el.appendChild(acts);
+    return el;
+  }
+
   function courseEl(c) {
-    var s = calc(c);
+    var book = isBook(c), uw = unitWord(c), s = calc(c);
     var el = document.createElement('article');
     el.className = 'course';
     var head = document.createElement('div');
     head.className = 'course-head';
-    var h = document.createElement('h2'); h.textContent = c.name;
+    var ttl = document.createElement('div'); ttl.className = 'ttl';
+    var h = document.createElement('h2'); h.textContent = c.name; ttl.appendChild(h);
+    if (book) { var kb = document.createElement('span'); kb.className = 'kind'; kb.textContent = 'کتاب'; ttl.appendChild(kb); }
     var pct = document.createElement('div'); pct.className = 'pct num'; pct.textContent = pctText(s.pct);
-    head.appendChild(h); head.appendChild(pct);
+    head.appendChild(ttl); head.appendChild(pct);
 
     var bar = document.createElement('div'); bar.className = 'bar';
     bar.setAttribute('role', 'progressbar');
@@ -371,16 +533,16 @@ header.top > div { min-width: 0; }
 
     var meta = document.createElement('div'); meta.className = 'meta';
     var nd = c.lessons.filter(function (l) { return l.done; }).length;
-    meta.innerHTML = '<span class="num">' + fa(nd) + ' از ' + fa(c.lessons.length) + ' قسمت</span>' +
-      '<span>مجموع: ' + (s.total ? fmtDur(s.total) : '—') + '</span>' +
-      '<span>باقی‌مانده: ' + (s.total ? fmtDur(s.total - s.done) : '—') + '</span>';
+    meta.innerHTML = '<span class="num">' + fa(nd) + ' از ' + fa(c.lessons.length) + ' ' + uw + '</span>' +
+      '<span>مجموع: ' + (s.total ? fmtAmt(c, s.total) : '—') + '</span>' +
+      '<span>باقی‌مانده: ' + (s.total ? fmtAmt(c, s.total - s.done) : '—') + '</span>';
 
     var ns = c.lessons.filter(function (l) { return l.star; }).length;
     if (ns || onlyStar[c.id]) {
       var fb = document.createElement('button'); fb.type = 'button'; fb.className = 'chip star-filter';
       fb.setAttribute('aria-pressed', onlyStar[c.id] ? 'true' : 'false');
       fb.textContent = '★ مهم‌ها (' + fa(ns) + ')';
-      fb.title = 'نمایش فقط قسمت‌های علامت‌دار';
+      fb.title = 'نمایش فقط موارد علامت‌دار';
       fb.onclick = function () { onlyStar[c.id] = !onlyStar[c.id]; render(); };
       meta.appendChild(fb);
     }
@@ -395,16 +557,16 @@ header.top > div { min-width: 0; }
       label.appendChild(cb); label.appendChild(t);
       var w = document.createElement('span'); w.className = 'weight num';
       w.textContent = s.total ? pctText((l.sec / s.total) * 100) : '';
-      w.title = 'سهم این قسمت از دوره';
-      var d = document.createElement('button'); d.type = 'button'; d.className = 'dur num dur-btn'; d.textContent = fmtClock(l.sec);
-      d.style.direction = 'ltr'; d.title = 'ویرایش مدت';
+      w.title = 'سهم این ' + uw + ' از دوره';
+      var d = document.createElement('button'); d.type = 'button'; d.className = 'dur num dur-btn'; d.textContent = fmtShort(c, l.sec);
+      d.style.direction = 'ltr'; d.title = book ? 'ویرایش تعداد صفحه' : 'ویرایش مدت';
       d.onclick = function () {
         var inp = document.createElement('input'); inp.type = 'text'; inp.className = 'dur-edit';
-        inp.value = fmtLatin(l.sec); inp.setAttribute('aria-label', 'مدت قسمت');
+        inp.value = editText(c, l.sec); inp.setAttribute('aria-label', book ? 'تعداد صفحه' : 'مدت قسمت');
         var fin = false;
         var save = function () {
           if (fin) return; fin = true;
-          var v = parseDur(inp.value);
+          var v = parseAmt(c, inp.value);
           if (v && v !== l.sec) { l.sec = v; l.u = Date.now(); commit(c); } else render();
         };
         inp.onblur = save;
@@ -415,85 +577,101 @@ header.top > div { min-width: 0; }
         d.replaceWith(inp); inp.focus(); inp.select();
       };
       var x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.textContent = '×';
-      x.setAttribute('aria-label', 'حذف قسمت ' + l.title);
+      x.setAttribute('aria-label', 'حذف ' + uw + ' ' + l.title);
       x.onclick = function () { tomb[l.id] = Date.now(); c.lessons = c.lessons.filter(function (q) { return q !== l; }); commit(c); };
       var st = document.createElement('button'); st.type = 'button'; st.className = 'star';
       st.textContent = l.star ? '★' : '☆';
       st.setAttribute('aria-pressed', l.star ? 'true' : 'false');
-      st.title = 'مهم است؛ بعداً به این قسمت برمی‌گردم';
-      st.setAttribute('aria-label', 'علامت مهم برای قسمت ' + l.title);
+      st.title = 'مهم است؛ بعداً به این ' + uw + ' برمی‌گردم';
+      st.setAttribute('aria-label', 'علامت مهم برای ' + uw + ' ' + l.title);
       st.onclick = function () { l.star = !l.star; l.u = Date.now(); commit(c); };
       li.appendChild(label); li.appendChild(st); li.appendChild(w); li.appendChild(d); li.appendChild(x);
       ul.appendChild(li);
     });
 
+    // ---- add box (hidden until "add" is pressed) ----
+    var box = document.createElement('div'); box.className = 'addbox'; box.hidden = !addOpen[c.id];
     var form = document.createElement('form'); form.className = 'add-lesson';
-    var ti = document.createElement('input'); ti.type = 'text'; ti.className = 'title'; ti.placeholder = 'عنوان قسمت';
-    ti.id = 'title-' + c.id; ti.setAttribute('aria-label', 'عنوان قسمت'); ti.autocomplete = 'off';
-    var tm = document.createElement('input'); tm.type = 'text'; tm.className = 'time'; tm.placeholder = '12:30';
-    tm.id = 'time-' + c.id; tm.setAttribute('aria-label', 'مدت قسمت'); tm.autocomplete = 'off';
-    var ab = document.createElement('button'); ab.className = 'btn'; ab.type = 'submit'; ab.textContent = 'افزودن قسمت';
+    var ti = document.createElement('input'); ti.type = 'text'; ti.className = 'title'; ti.placeholder = book ? 'عنوان فصل یا بخش' : 'عنوان قسمت';
+    ti.id = 'title-' + c.id; ti.setAttribute('aria-label', 'عنوان ' + uw); ti.autocomplete = 'off';
+    var tm = document.createElement('input'); tm.type = 'text'; tm.className = 'time'; tm.placeholder = book ? '30' : '12:30';
+    tm.id = 'time-' + c.id; tm.setAttribute('aria-label', book ? 'تعداد صفحه' : 'مدت قسمت'); tm.autocomplete = 'off';
+    if (book) tm.inputMode = 'numeric';
+    var ab = document.createElement('button'); ab.className = 'btn'; ab.type = 'submit'; ab.textContent = 'ثبت ' + uw;
     var chips = document.createElement('div'); chips.className = 'chips';
-    var lab = document.createElement('span'); lab.textContent = 'مدت را با دکمه‌ها جمع بزنید:'; chips.appendChild(lab);
-    [['+۳۰ ثانیه', 30], ['+۱ دقیقه', 60], ['+۵ دقیقه', 300], ['+۱۰ دقیقه', 600], ['+۳۰ دقیقه', 1800]].forEach(function (ch) {
+    var lab = document.createElement('span'); lab.textContent = book ? 'صفحه‌ها را با دکمه‌ها جمع بزنید:' : 'مدت را با دکمه‌ها جمع بزنید:'; chips.appendChild(lab);
+    (book ? [['+۵ صفحه', 5], ['+۱۰ صفحه', 10], ['+۲۵ صفحه', 25], ['+۵۰ صفحه', 50]]
+          : [['+۳۰ ثانیه', 30], ['+۱ دقیقه', 60], ['+۵ دقیقه', 300], ['+۱۰ دقیقه', 600], ['+۳۰ دقیقه', 1800]]).forEach(function (ch) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = ch[0];
-      b.onclick = function () { tm.value = fmtLatin((parseDur(tm.value) || 0) + ch[1]); err.textContent = ''; };
+      b.onclick = function () { tm.value = editText(c, (parseAmt(c, tm.value) || 0) + ch[1]); err.textContent = ''; };
       chips.appendChild(b);
     });
     var clr = document.createElement('button'); clr.type = 'button'; clr.className = 'chip clear'; clr.textContent = 'پاک';
     clr.onclick = function () { tm.value = ''; }; chips.appendChild(clr);
     var err = document.createElement('p'); err.className = 'err'; err.style.flexBasis = '100%'; err.textContent = errors[c.id] || '';
     form.appendChild(ti); form.appendChild(tm); form.appendChild(ab); form.appendChild(chips); form.appendChild(err);
-
-    var det = document.createElement('details'); det.className = 'bulk';
-    var sm = document.createElement('summary'); sm.textContent = 'افزودن چندتایی: چسباندن لیست قسمت‌ها';
-    var pn = document.createElement('div'); pn.className = 'panel';
-    var ta = document.createElement('textarea'); ta.id = 'bulk-' + c.id; ta.rows = 6; ta.setAttribute('aria-label', 'لیست قسمت‌ها');
-    ta.placeholder = 'هر قسمت در یک خط:\nمقدمه - 8:15\nمتغیرها 22:40\nپروژه | 1:12:30';
-    var bb = document.createElement('button'); bb.type = 'button'; bb.className = 'btn'; bb.textContent = 'افزودن همه';
-    var bm = document.createElement('p'); bm.className = 'hint';
-    bb.onclick = function () {
-      var r = parseBulk(ta.value);
-      if (!r.items.length) { bm.textContent = 'هیچ خطی با مدت معتبر پیدا نشد. هر خط باید عنوان و مدتی مثل ۱۲:۳۰ داشته باشد.'; return; }
-      r.items.forEach(function (it) { c.lessons.push({ id: uid(), title: it.title, sec: it.sec, done: it.done, star: !!it.star, u: Date.now(), o: nextO() }); });
-      setMsg(fa(r.items.length) + ' قسمت به «' + c.name + '» اضافه شد.' + (r.skipped.length ? ' ' + fa(r.skipped.length) + ' خط بدون مدت نادیده گرفته شد: ' + r.skipped.slice(0, 3).join('، ') : ''));
-      commit(c);
-    };
-    pn.appendChild(ta); pn.appendChild(bb); pn.appendChild(bm);
-    det.appendChild(sm); det.appendChild(pn);
     form.onsubmit = function (ev) {
       ev.preventDefault();
-      var title = ti.value.trim(), sec = parseDur(tm.value);
-      if (!title) { err.textContent = 'عنوان قسمت را بنویسید.'; ti.focus(); return; }
-      if (!sec) { err.textContent = 'مدت را مثل ۱۲:۳۰ (دقیقه:ثانیه)، ۱:۰۵:۲۰ (ساعت:دقیقه:ثانیه) یا فقط تعداد دقیقه بنویسید.'; tm.focus(); return; }
+      var title = ti.value.trim(), sec = parseAmt(c, tm.value);
+      if (!title) { err.textContent = 'عنوان ' + uw + ' را بنویسید.'; ti.focus(); return; }
+      if (!sec) { err.textContent = book ? 'تعداد صفحه را به‌صورت عدد بنویسید، مثل ۳۰.' : 'مدت را مثل ۱۲:۳۰ (دقیقه:ثانیه)، ۱:۰۵:۲۰ (ساعت:دقیقه:ثانیه) یا فقط تعداد دقیقه بنویسید.'; tm.focus(); return; }
       errors[c.id] = '';
       c.lessons.push({ id: uid(), title: title, sec: sec, done: false, star: false, u: Date.now(), o: nextO() });
       commit(c);
       var again = $('title-' + c.id); if (again) again.focus();
     };
 
-    var foot = document.createElement('div'); foot.className = 'foot';
-    var hint = document.createElement('p'); hint.className = 'hint'; hint.textContent = 'مدت: دقیقه، دقیقه:ثانیه یا ساعت:دقیقه:ثانیه';
-    var del = document.createElement('button'); del.className = 'link-danger'; del.type = 'button'; del.textContent = 'حذف دوره';
-    var armed = false;
-    del.onclick = function () {
-      if (!armed) { armed = true; del.textContent = 'برای حذف دوباره بزنید'; setTimeout(function () { armed = false; del.textContent = 'حذف دوره'; }, 3000); return; }
-      courses = courses.filter(function (q) { return q !== c; });
-      tomb[c.id] = Date.now();
-      if (store) store.remove(c.id);
-      lastJson = JSON.stringify(courses); render();
+    var det = document.createElement('details'); det.className = 'bulk';
+    var sm = document.createElement('summary'); sm.textContent = 'افزودن چندتایی: چسباندن لیست';
+    var pn = document.createElement('div'); pn.className = 'panel';
+    var ta = document.createElement('textarea'); ta.id = 'bulk-' + c.id; ta.rows = 6; ta.setAttribute('aria-label', 'لیست ' + unitPlural(c));
+    ta.placeholder = book ? 'هر بخش در یک خط:\nمقدمه - 12\nفصل اول | 30\nفصل دوم 45 صفحه' : 'هر قسمت در یک خط:\nمقدمه - 8:15\nمتغیرها 22:40\nپروژه | 1:12:30';
+    var bb = document.createElement('button'); bb.type = 'button'; bb.className = 'btn'; bb.textContent = 'افزودن همه';
+    var bm = document.createElement('p'); bm.className = 'hint';
+    bb.onclick = function () {
+      var r = parseBulk(ta.value, book);
+      if (!r.items.length) { bm.textContent = book ? 'هیچ خطی با تعداد صفحه پیدا نشد. هر خط باید عنوان و عددی مثل ۳۰ داشته باشد.' : 'هیچ خطی با مدت معتبر پیدا نشد. هر خط باید عنوان و مدتی مثل ۱۲:۳۰ داشته باشد.'; return; }
+      r.items.forEach(function (it) { c.lessons.push({ id: uid(), title: it.title, sec: it.sec, done: it.done, star: !!it.star, u: Date.now(), o: nextO() }); });
+      setMsg(fa(r.items.length) + ' ' + uw + ' به «' + c.name + '» اضافه شد.' + (r.skipped.length ? ' ' + fa(r.skipped.length) + ' خط نامعتبر نادیده گرفته شد: ' + r.skipped.slice(0, 3).join('، ') : ''));
+      commit(c);
     };
-    foot.appendChild(hint); foot.appendChild(del);
+    pn.appendChild(ta); pn.appendChild(bb); pn.appendChild(bm);
+    det.appendChild(sm); det.appendChild(pn);
+    var hint = document.createElement('p'); hint.className = 'hint';
+    hint.textContent = book ? 'تعداد صفحه‌ی هر بخش را بنویسید؛ پیشرفت بر اساس صفحه حساب می‌شود.' : 'مدت: دقیقه، دقیقه:ثانیه یا ساعت:دقیقه:ثانیه';
+    box.appendChild(form); box.appendChild(det); box.appendChild(hint);
+
+    // ---- action buttons ----
+    var acts = document.createElement('div'); acts.className = 'actions';
+    var addBtn = document.createElement('button'); addBtn.type = 'button'; addBtn.className = 'btn ghost';
+    addBtn.textContent = '+ افزودن ' + uw; addBtn.setAttribute('aria-expanded', addOpen[c.id] ? 'true' : 'false');
+    addBtn.onclick = function () {
+      addOpen[c.id] = !addOpen[c.id]; render();
+      if (addOpen[c.id]) { var t0 = $('title-' + c.id); if (t0) t0.focus(); }
+    };
+    var finBtn = document.createElement('button'); finBtn.type = 'button'; finBtn.className = 'btn ghost';
+    finBtn.textContent = '✓ ' + (book ? 'اتمام کتاب' : 'اتمام دوره');
+    var laterBtn = document.createElement('button'); laterBtn.type = 'button'; laterBtn.className = 'btn ghost';
+    laterBtn.textContent = 'بعداً ادامه می‌دهم';
+    var setStatus = function (st, msg) { c.st = st; c.su = Date.now(); addOpen[c.id] = false; setMsg(msg); commit(c); };
+    finBtn.onclick = function () { setStatus('done', '«' + c.name + '» تمام‌شده ثبت شد. از آیکون آرشیو می‌توانید ببینیدش.'); };
+    laterBtn.onclick = function () { setStatus('later', '«' + c.name + '» برای بعد کنار گذاشته شد. از آیکون آرشیو برمی‌گردد.'); };
+    acts.appendChild(addBtn); acts.appendChild(finBtn); acts.appendChild(laterBtn);
+
+    var foot = document.createElement('div'); foot.className = 'foot';
+    var del = document.createElement('button'); del.className = 'link-danger'; del.type = 'button'; del.textContent = 'حذف دوره';
+    armedDelete(del, 'حذف دوره', c);
+    foot.appendChild(del);
 
     el.appendChild(head); el.appendChild(bar); el.appendChild(meta);
     if (c.lessons.length) el.appendChild(ul);
-    el.appendChild(form); el.appendChild(det); el.appendChild(foot);
+    el.appendChild(acts); el.appendChild(box); el.appendChild(foot);
     return el;
   }
 
   function setMsg(t) { $('ioMsg').textContent = t; }
 
-  // ---------- course carousel ----------
+  // ---------- course carousel (active courses only) ----------
   var curIdx = 0, GAP = 16;
   function stepW() { return $('courses').clientWidth + GAP; }
   function scrollPos(i) {
@@ -501,16 +679,17 @@ header.top > div { min-width: 0; }
     return (rtl ? -1 : 1) * i * stepW();
   }
   function goTo(i, smooth) {
-    if (!courses.length) { curIdx = 0; return; }
-    curIdx = Math.max(0, Math.min(courses.length - 1, i));
+    var n = act().length;
+    if (!n) { curIdx = 0; return; }
+    curIdx = Math.max(0, Math.min(n - 1, i));
     $('courses').scrollTo({ left: scrollPos(curIdx), behavior: smooth ? 'smooth' : 'auto' });
     setActive();
   }
   function renderTabs() {
-    var strip = $('tabStrip');
+    var strip = $('tabStrip'), list = act();
     strip.innerHTML = '';
-    $('tabs').hidden = courses.length < 2;
-    courses.forEach(function (c, i) {
+    $('tabs').hidden = list.length < 2;
+    list.forEach(function (c, i) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'tab';
       var n = document.createElement('span'); n.className = 'n'; n.textContent = c.name;
       var p = document.createElement('span'); p.className = 'p'; p.textContent = pctText(calc(c).pct);
@@ -528,7 +707,7 @@ header.top > div { min-width: 0; }
     }
     if (tabs[curIdx] && tabs[curIdx].scrollIntoView) tabs[curIdx].scrollIntoView({ inline: 'nearest', block: 'nearest' });
     $('prevC').disabled = curIdx <= 0;
-    $('nextC').disabled = curIdx >= courses.length - 1;
+    $('nextC').disabled = curIdx >= act().length - 1;
   }
   $('prevC').onclick = function () { goTo(curIdx - 1, true); };
   $('nextC').onclick = function () { goTo(curIdx + 1, true); };
@@ -537,8 +716,9 @@ header.top > div { min-width: 0; }
     if (rafId) return;
     rafId = requestAnimationFrame(function () {
       rafId = 0;
-      if (!courses.length) return;
-      var i = Math.min(courses.length - 1, Math.round(Math.abs($('courses').scrollLeft) / stepW()));
+      var n = act().length;
+      if (!n) return;
+      var i = Math.min(n - 1, Math.round(Math.abs($('courses').scrollLeft) / stepW()));
       if (i !== curIdx) { curIdx = i; setActive(); }
     });
   }, { passive: true });
@@ -554,17 +734,30 @@ header.top > div { min-width: 0; }
   var downloads = null;
   function exportObj() {
     return {
-      format: 'course-tracker', version: 1, exportedAt: new Date().toISOString(),
+      format: 'course-tracker', version: 2, exportedAt: new Date().toISOString(),
       courses: courses.map(function (c) {
-        return { name: c.name, lessons: c.lessons.map(function (l) { return { title: l.title, duration: fmtLatin(l.sec), done: !!l.done, important: !!l.star }; }) };
+        var book = isBook(c);
+        return {
+          name: c.name, kind: book ? 'book' : 'video', status: c.st || 'active',
+          lessons: c.lessons.map(function (l) {
+            var o = { title: l.title };
+            if (book) o.pages = l.sec; else o.duration = fmtLatin(l.sec);
+            o.done = !!l.done; o.important = !!l.star;
+            return o;
+          })
+        };
       })
     };
   }
   function exportText() { return JSON.stringify(exportObj(), null, 2); }
 
-  function toLesson(l) {
+  function toLesson(l, book) {
     var sec = null;
-    if (typeof l.sec === 'number') sec = Math.round(l.sec);
+    if (book) {
+      if (typeof l.pages === 'number') sec = Math.round(l.pages);
+      else if (l.pages != null) sec = parseAmt({ k: 'book' }, l.pages);
+      else if (typeof l.sec === 'number') sec = Math.round(l.sec);
+    } else if (typeof l.sec === 'number') sec = Math.round(l.sec);
     else if (typeof l.seconds === 'number') sec = Math.round(l.seconds);
     else if (typeof l.minutes === 'number') sec = Math.round(l.minutes * 60);
     else if (typeof l.duration === 'number') sec = Math.round(l.duration * 60);
@@ -572,7 +765,7 @@ header.top > div { min-width: 0; }
     var title = String(l.title || l.name || '').trim();
     return sec > 0 && title ? { title: title, sec: sec, done: !!l.done, star: !!(l.star || l.important) } : null;
   }
-  // Accepts the exported JSON, or plain text: "# course name" lines followed by lesson lines.
+  // Accepts the exported JSON, or plain text: "# course name" (add "(کتاب)" for a book) followed by lesson lines.
   function parseImport(text) {
     var out = [], bad = 0;
     var t = String(text).trim().replace(/^\uFEFF/, '');
@@ -583,20 +776,27 @@ header.top > div { min-width: 0; }
       var list = Array.isArray(data) ? data : (Array.isArray(data.courses) ? data.courses : []);
       list.forEach(function (c) {
         var name = String((c && (c.name || c.title)) || '').trim();
+        var kind = c && String(c.kind || '').toLowerCase() === 'book' ? 'book' : 'video';
+        var status = c && ['active', 'done', 'later'].indexOf(c.status) >= 0 ? c.status : 'active';
         var ls = [];
-        ((c && c.lessons) || []).forEach(function (l) { var x = toLesson(l); if (x) ls.push(x); else bad++; });
-        if (name) out.push({ name: name, lessons: ls });
+        ((c && c.lessons) || []).forEach(function (l) { var x = toLesson(l, kind === 'book'); if (x) ls.push(x); else bad++; });
+        if (name) out.push({ name: name, kind: kind, status: status, lessons: ls });
       });
       return { courses: out, bad: bad };
     }
-    var cur = null, buf = [];
+    var cur = null, curKind = 'video', buf = [];
     var flush = function () {
-      if (cur) { var r = parseBulk(buf.join('\n')); bad += r.skipped.length; out.push({ name: cur, lessons: r.items }); }
+      if (cur) { var r = parseBulk(buf.join('\n'), curKind === 'book'); bad += r.skipped.length; out.push({ name: cur, kind: curKind, status: 'active', lessons: r.items }); }
       buf = [];
     };
     t.split(/\r?\n/).forEach(function (line) {
       var h = line.match(/^\s*#+\s*(.+)$/);
-      if (h) { flush(); cur = h[1].trim(); } else buf.push(line);
+      if (h) {
+        flush();
+        var nm = h[1].trim(), bk = nm.match(/\s*[\(\[]\s*(کتاب|book)\s*[\)\]]\s*$/i);
+        curKind = bk ? 'book' : 'video';
+        cur = bk ? nm.slice(0, bk.index).trim() : nm;
+      } else buf.push(line);
     });
     flush();
     return { courses: out, bad: bad };
@@ -606,9 +806,9 @@ header.top > div { min-width: 0; }
     if (!r.courses.length) { setMsg('چیزی برای وارد کردن پیدا نشد. فایل باید خروجی همین برنامه یا متنی با خط «# نام دوره» باشد.'); return; }
     var added = 0, updated = 0, lessonsNew = 0, changed = [];
     r.courses.forEach(function (ic, i) {
-      var ex = courses.filter(function (c) { return c.name.trim().toLowerCase() === ic.name.toLowerCase(); })[0];
+      var ex = courses.filter(function (c) { return (c.k || 'video') === ic.kind && c.name.trim().toLowerCase() === ic.name.toLowerCase(); })[0];
       if (!ex) {
-        ex = { id: uid(), name: ic.name, order: Date.now() + i, u: Date.now(), lessons: [] };
+        ex = { id: uid(), name: ic.name, k: ic.kind, st: ic.status, su: ic.status === 'active' ? 0 : Date.now(), order: Date.now() + i, u: Date.now(), lessons: [] };
         courses.push(ex); added++;
       } else updated++;
       ic.lessons.forEach(function (il) {
@@ -621,8 +821,8 @@ header.top > div { min-width: 0; }
     lastJson = JSON.stringify(courses);
     render();
     if (store) changed.forEach(function (c) { store.save(c); });
-    setMsg('وارد شد: ' + fa(added) + ' دوره جدید، ' + fa(updated) + ' دوره به‌روز شد، ' + fa(lessonsNew) + ' قسمت جدید.' +
-      (r.bad ? ' ' + fa(r.bad) + ' خط یا قسمت نامعتبر نادیده گرفته شد.' : ''));
+    setMsg('وارد شد: ' + fa(added) + ' دوره جدید، ' + fa(updated) + ' دوره به‌روز شد، ' + fa(lessonsNew) + ' بخش جدید.' +
+      (r.bad ? ' ' + fa(r.bad) + ' خط یا بخش نامعتبر نادیده گرفته شد.' : ''));
   }
 
   $('btnExport').onclick = async function () {
@@ -654,29 +854,58 @@ header.top > div { min-width: 0; }
     if (store) store.save(c);
   }
 
-  function addCourse(name) {
-    var c = { id: uid(), name: name, lessons: [], order: Date.now(), u: Date.now() };
-    courses.push(c); curIdx = courses.length - 1; commit(c);
+  function addCourse(name, kind) {
+    var c = { id: uid(), name: name, k: kind === 'book' ? 'book' : 'video', st: 'active', su: 0, lessons: [], order: Date.now(), u: Date.now() };
+    courses.push(c); curIdx = act().length - 1; addOpen[c.id] = true; commit(c);
     return c;
   }
   function addSample() {
-    var c = addCourse('نمونه: مقدمه‌ای بر پایتون');
+    var c = addCourse('نمونه: مقدمه‌ای بر پایتون', 'video');
     [['نصب و آماده‌سازی', '8:15'], ['متغیرها و انواع داده', '22:40'], ['شرط‌ها و حلقه‌ها', '35:10'],
      ['توابع', '41:05'], ['پروژه پایانی', '1:12:30']].forEach(function (r) {
       c.lessons.push({ id: uid(), title: r[0], sec: parseDur(r[1]), done: false, star: false, u: Date.now(), o: nextO() });
     });
     c.lessons[0].done = true;
+    addOpen[c.id] = false;
     commit(c);
   }
 
+  // ---------- add course / book panel ----------
+  var newKind = 'video';
+  function paintKind() {
+    $('kindVideo').setAttribute('aria-pressed', newKind === 'video' ? 'true' : 'false');
+    $('kindBook').setAttribute('aria-pressed', newKind === 'book' ? 'true' : 'false');
+    $('courseName').placeholder = newKind === 'book' ? 'نام کتاب، مثلاً «تحلیل تکنیکال»' : 'نام دوره، مثلاً «پایتون از صفر»';
+    $('kindHint').textContent = newKind === 'book'
+      ? 'فصل‌ها یا بخش‌های کتاب را با تعداد صفحه‌شان اضافه می‌کنید و پیشرفت بر اساس صفحه حساب می‌شود.'
+      : 'قسمت‌ها را بعداً با مدت‌زمانشان اضافه می‌کنید.';
+  }
+  function closeAdd() { $('addCourse').hidden = true; $('btnAdd').setAttribute('aria-expanded', 'false'); }
+  $('kindVideo').onclick = function () { newKind = 'video'; paintKind(); };
+  $('kindBook').onclick = function () { newKind = 'book'; paintKind(); };
+  $('btnAdd').onclick = function () {
+    var p = $('addCourse'); p.hidden = !p.hidden;
+    this.setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
+    if (!p.hidden) { paintKind(); $('courseName').focus(); }
+  };
+  $('addCancel').onclick = closeAdd;
   $('addCourse').onsubmit = function (ev) {
     ev.preventDefault();
     var n = $('courseName').value.trim();
     if (!n) { $('courseName').focus(); return; }
     $('courseName').value = '';
-    var c = addCourse(n);
-    var t = $('title-' + c.id); if (t) t.focus();
+    closeAdd();
+    var c = addCourse(n, newKind);
+    $('courses').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var t = $('title-' + c.id); if (t) t.focus({ preventScroll: true });
   };
+  $('btnArchive').onclick = function () {
+    var p = $('archivePanel'); p.hidden = !p.hidden;
+    this.setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
+  };
+  $('archTabDone').onclick = function () { archTab = 'done'; renderArchive(); };
+  $('archTabLater').onclick = function () { archTab = 'later'; renderArchive(); };
+  paintKind();
 
   function clean(d, id) {
     var ls = Array.isArray(d.lessons) ? d.lessons : [];
@@ -688,6 +917,9 @@ header.top > div { min-width: 0; }
   function normalize() {
     courses.forEach(function (c) {
       c.u = c.u || 0; c.order = c.order || 0;
+      c.k = c.k === 'book' ? 'book' : 'video';
+      if (['active', 'done', 'later'].indexOf(c.st) < 0) c.st = 'active';
+      c.su = c.su || 0;
       c.lessons.forEach(function (l, i) { l.u = l.u || 0; if (typeof l.o !== 'number') l.o = i; l.star = !!l.star; l.done = !!l.done; });
     });
   }
@@ -742,14 +974,14 @@ header.top > div { min-width: 0; }
   function cmpO(a, b) { return (a.o - b.o) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); }
   function cmpC(a, b) { return (a.order - b.order) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); }
   function pickL(l) { return { id: l.id, title: l.title, sec: l.sec, done: !!l.done, star: !!l.star, u: l.u || 0, o: l.o || 0 }; }
-  function pickC(c) { return { id: c.id, name: c.name, order: c.order || 0, u: c.u || 0, lessons: c.lessons.map(pickL).sort(cmpO) }; }
+  function pickC(c) { return { id: c.id, name: c.name, k: c.k === 'book' ? 'book' : 'video', st: c.st || 'active', su: c.su || 0, order: c.order || 0, u: c.u || 0, lessons: c.lessons.map(pickL).sort(cmpO) }; }
   function stateOf(cs, tb) {
     var t = {}; Object.keys(tb).sort().forEach(function (k) { t[k] = tb[k]; });
     return { courses: cs.map(pickC).sort(cmpC), tomb: t };
   }
   function cleanState(d) {
     var cs = (d && Array.isArray(d.courses) ? d.courses : []).map(function (c) {
-      return { id: String(c.id), name: String(c.name || ''), order: Number(c.order) || 0, u: Number(c.u) || 0,
+      return { id: String(c.id), name: String(c.name || ''), k: c.k === 'book' ? 'book' : 'video', st: ['active', 'done', 'later'].indexOf(c.st) >= 0 ? c.st : 'active', su: Number(c.su) || 0, order: Number(c.order) || 0, u: Number(c.u) || 0,
         lessons: (Array.isArray(c.lessons) ? c.lessons : []).map(function (l) {
           return { id: String(l.id), title: String(l.title || ''), sec: Number(l.sec) || 0, done: !!l.done, star: !!l.star, u: Number(l.u) || 0, o: Number(l.o) || 0 };
         }) };
@@ -774,7 +1006,7 @@ header.top > div { min-width: 0; }
     var tag = function (st, side) {
       st.courses.forEach(function (c) {
         if (dead(c.id, c.u)) return;
-        var k = c.name.trim().toLowerCase();
+        var k = (c.k || 'video') + '|' + c.name.trim().toLowerCase();
         if (!groups[k]) { groups[k] = []; keys.push(k); }
         groups[k].push({ c: c, side: side });
       });
@@ -811,8 +1043,9 @@ header.top > div { min-width: 0; }
           break;
         }
       });
+      var best = g.map(function (x) { return x.c; }).reduce(function (a, b) { return (b.su > a.su || (b.su === a.su && b.st > a.st)) ? b : a; });
       out.push({
-        id: ids[0], name: main.name,
+        id: ids[0], name: main.name, k: main.k || 'video', st: best.st || 'active', su: best.su || 0,
         order: Math.min.apply(null, g.map(function (x) { return x.c.order; })),
         u: Math.max.apply(null, g.map(function (x) { return x.c.u; })),
         lessons: Object.keys(byId).map(function (id) { return byId[id]; }).sort(cmpO)
