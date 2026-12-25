@@ -186,10 +186,47 @@ ul.ro li.d { color: var(--fg); }
 .addbox { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
 .addbox .add-lesson { border-top: 0; padding-top: 0; }
 .addbox details.bulk { border-top: 0; padding-top: 0; }
+/* ---- animated launch splash ---- */
+#splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: #12181e; color: #e8edf2; transition: opacity .45s ease, transform .45s ease; }
+#splash.out { opacity: 0; transform: scale(1.04); pointer-events: none; }
+#splash .glow { position: absolute; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, rgba(63,194,172,.28), rgba(63,194,172,0) 65%); opacity: 0; animation: sp-glow 1.6s .1s ease-out forwards; }
+#splash svg { position: relative; width: 132px; height: 132px; overflow: visible; animation: sp-pop .5s 1.15s ease-in-out; }
+#splash .track { fill: none; stroke: rgba(255,255,255,.1); stroke-width: 7; }
+#splash .arc { fill: none; stroke: #3fc2ac; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 276.5; stroke-dashoffset: 276.5; transform: rotate(-90deg); transform-origin: 50px 50px; animation: sp-draw 1s .15s cubic-bezier(.4,.1,.2,1) forwards; }
+#splash .tick { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; animation: sp-tick .42s 1s ease-out forwards; }
+#splash .bars { position: absolute; width: 132px; height: 132px; pointer-events: none; }
+#splash .dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #3fc2ac; opacity: 0; animation: sp-dot 1s 1.1s ease-out forwards; }
+#splash .dot:nth-child(1) { top: 50%; left: 50%; --x: 0px; --y: -78px; }
+#splash .dot:nth-child(2) { top: 50%; left: 50%; --x: 70px; --y: -38px; }
+#splash .dot:nth-child(3) { top: 50%; left: 50%; --x: 70px; --y: 42px; }
+#splash .dot:nth-child(4) { top: 50%; left: 50%; --x: 0px; --y: 80px; }
+#splash .dot:nth-child(5) { top: 50%; left: 50%; --x: -70px; --y: 42px; }
+#splash .dot:nth-child(6) { top: 50%; left: 50%; --x: -70px; --y: -38px; }
+#splash .txt { text-align: center; opacity: 0; transform: translateY(12px); animation: sp-rise .6s .45s ease-out forwards; }
+#splash .txt b { display: block; font-size: 1.45rem; font-weight: 700; letter-spacing: .2px; }
+#splash .txt span { display: block; margin-top: 4px; font-size: .9rem; color: #93a1b0; }
+@keyframes sp-draw { to { stroke-dashoffset: 0; } }
+@keyframes sp-tick { to { stroke-dashoffset: 0; } }
+@keyframes sp-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.09); } }
+@keyframes sp-glow { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; } 100% { opacity: .55; transform: scale(1); } }
+@keyframes sp-rise { to { opacity: 1; transform: none; } }
+@keyframes sp-dot { 0% { opacity: 1; transform: translate(-4px, -4px) scale(.6); } 100% { opacity: 0; transform: translate(calc(var(--x) - 4px), calc(var(--y) - 4px)) scale(1.2); } }
+@media (prefers-reduced-motion: reduce) {
+  #splash *, #splash svg { animation-duration: .01s !important; animation-delay: 0s !important; }
+  #splash { transition-duration: .15s; }
+}
 @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <div class="glow"></div>
+  <div style="position:relative;display:flex;align-items:center;justify-content:center">
+    <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="44"/><circle class="arc" cx="50" cy="50" r="44"/><path class="tick" d="M31 52 L44 65 L69 37"/></svg>
+    <div class="bars"><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
+  </div>
+  <div class="txt"><b>ردیاب دوره‌ها</b><span>قدم‌به‌قدم تا پایان</span></div>
+</div>
 <div class="wrap">
   <header class="top">
     <div>
@@ -1207,6 +1244,17 @@ ul.ro li.d { color: var(--fg); }
     });
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
+})();
+</script>
+<script>
+(function () {
+  var el = document.getElementById('splash');
+  if (!el) return;
+  var seen = false;
+  try { seen = sessionStorage.getItem('ct-splash') === '1'; sessionStorage.setItem('ct-splash', '1'); } catch (e) {}
+  if (seen) { el.remove(); return; }
+  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 600); }, calm ? 500 : 2000);
 })();
 </script>
 </body>
