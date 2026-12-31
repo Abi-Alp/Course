@@ -419,6 +419,14 @@ ul.ro li.d { color: var(--fg); }
   function pctText(p) { return fa(Math.round(p)) + '٪'; }
 
   var addOpen = {};        // per-course: add-lesson box open (not saved)
+  var autoPos = {};        // courses whose list was already positioned at the last finished item
+  // On open, start each list at the last ticked item so the unfinished ones follow; earlier items stay above, one scroll away.
+  function positionList(u) {
+    var items = u.children, last = -1;
+    for (var i = 0; i < items.length; i++) if (items[i].classList.contains('done')) last = i;
+    if (last <= 0) return;
+    u.scrollTop = items[last].getBoundingClientRect().top - u.getBoundingClientRect().top + u.scrollTop;
+  }
   var archTab = 'done';
   function act() { return courses.filter(function (c) { return (c.st || 'active') === 'active'; }); }
   function isBook(c) { return c.k === 'book'; }
@@ -478,7 +486,11 @@ ul.ro li.d { color: var(--fg); }
     list.forEach(function (c) { host.appendChild(courseEl(c)); });
     renderTabs();
     goTo(curIdx, false);
-    host.querySelectorAll('.lessons').forEach(function (u) { var t = keepTop[u.getAttribute('data-cid')]; if (t) u.scrollTop = t; });
+    host.querySelectorAll('.lessons').forEach(function (u) {
+      var id = u.getAttribute('data-cid'), t = keepTop[id];
+      if (t !== undefined) { if (t) u.scrollTop = t; }
+      else if (!autoPos[id]) { autoPos[id] = true; positionList(u); }
+    });
     if (pageY) window.scrollTo(0, pageY);
   }
 
